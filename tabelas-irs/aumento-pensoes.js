@@ -6,8 +6,8 @@
      6 a 12 IAS = inflacao - 0,25 p.p.; acima de 12 IAS sem atualizacao.
    - Aumentos minimos (como no art. 3.o da Portaria n.o 480-B/2025/1): no escalao 2-6 IAS, pelo menos o aumento
      de uma pensao de 2 IAS; no escalao 6-12 IAS, pelo menos o aumento de uma pensao de 6 IAS.
-   - Valores de 2027 PREVISTOS: estimativa do Governo de 6/11/2026 (dados do INE de 30/10/2026): 3,3% e 2,79%.
-     IAS 2027 = 537,13 x 1,033 = 554,86. ATUALIZAR quando sair a portaria de dezembro de 2026 (so mudar CONFIG).
+   - Valores de 2027 PREVISTOS: calculados com a estimativa rapida do IPC do INE de 30/11/2026 (IPC sem habitacao, variacao media 12 meses 2,89%)
+     e PIB no cenario de 2% a 3%: 3,4%, 2,89% e 2,64%. IAS 2027 = 537,13 x 1,034 = 555,39. ATUALIZAR quando sair a portaria de dezembro de 2026 (so mudar CONFIG).
    - Suplemento extraordinario de dezembro de 2026: Decreto-Lei n.o 201/2026, art. 3.o (200/150/100 euros ate 1, 2 e 3 IAS de 2026).
    - CGA: paga no dia 19 ou no dia util anterior (abc.portal.cga.pt/pagamentos). Seguranca Social: calendario mensal. */
 (function () {
@@ -18,8 +18,8 @@
   var CONFIG = {
     ano: 2027,
     final: false,                 /* true quando a portaria for publicada */
-    ias: 554.86,
-    taxas: [0.033, 0.0279, 0.0254],
+    ias: 555.39,
+    taxas: [0.034, 0.0289, 0.0264],
     ias2026: 537.13,
     suplemento: [[1, 200], [2, 150], [3, 100]]
   };
@@ -111,7 +111,7 @@
 
     var alerta = '';
     if (r.sup > 0) alerta += '<div class="lfk-alert is-ok" style="margin-top:1rem">Antes do aumento, recebes ' + f(r.sup) + ' de suplemento extraordinário com a pensão de dezembro de 2026, sem pedido e sem retenção de IRS. É um pagamento único, que não fica na pensão.</div>';
-    if (!K.final) alerta += '<div class="lfk-alert is-warn" style="margin-top:1rem">Estimativa com os dados da inflação de outubro. Os valores finais só ficam fixados na portaria de atualização, no fim de dezembro de 2026.</div>';
+    if (!K.final) alerta += '<div class="lfk-alert is-warn" style="margin-top:1rem">Estimativa com os dados da inflação de novembro (estimativa rápida do INE). Os valores finais só ficam fixados na portaria de atualização, no fim de dezembro de 2026.</div>';
     el('pen-r-alerta').innerHTML = alerta;
   }
 
