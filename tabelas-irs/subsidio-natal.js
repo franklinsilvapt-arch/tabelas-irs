@@ -15,7 +15,8 @@
   if (window.__lfSnInit) return;
   window.__lfSnInit = true;
 
-  var NOV_ATIVO = new Date() < new Date(2026, 11, 1);
+  /* O corte a metade depende do mes em que o subsidio foi pago (novembro de 2026), nao da data em que se usa a pagina */
+  var NOV_ATIVO = true;
   var NOV_REG = { C: 'No continente', A: 'Nos Açores', M: 'Na Madeira' };
   var SS = 0.11;
 
@@ -53,10 +54,10 @@
       '<label class="lfk-radio"><input type="radio" name="duo" value="0.5"> <span>Metade em duodécimos</span></label>' +
       '<label class="lfk-radio"><input type="radio" name="duo" value="1"> <span>Todo em duodécimos</span></label>' +
       '</div></div>' +
-      '<div class="lfk-field" id="sn-mes-wrap"><span class="lfk-label">Mês em que é pago' + ajuda('Em novembro de 2026, no continente, nos Açores e na Madeira, a retenção de IRS é metade da normal, também no subsídio de Natal pago nesse mês.') + '</span>' +
+      '<div class="lfk-field" id="sn-mes-wrap"><span class="lfk-label">Mês em que é pago' + ajuda('Em novembro de 2026, no continente, nos Açores e na Madeira, a retenção de IRS foi metade da normal, também no subsídio de Natal pago nesse mês. Em dezembro aplica-se a retenção normal.') + '</span>' +
       '<div class="lfk-radios">' +
-      '<label class="lfk-radio"><input type="radio" name="mes" value="11" checked> <span>Novembro</span></label>' +
-      '<label class="lfk-radio"><input type="radio" name="mes" value="12"> <span>Dezembro</span></label>' +
+      '<label class="lfk-radio"><input type="radio" name="mes" value="11"> <span>Novembro</span></label>' +
+      '<label class="lfk-radio"><input type="radio" name="mes" value="12" checked> <span>Dezembro</span></label>' +
       '</div></div>' +
       '<button type="button" class="lfk-btn is-block" id="sn-calcular">Calcular</button>' +
       '</form></div></div>' +
@@ -125,9 +126,8 @@
       el('sn-r-irs').textContent = f(irsFinal);
       el('sn-r-ss').textContent = f(ssFinal);
       if (p === 0.5) extra += '<div class="lfk-kv"><span>Já recebes por mês em duodécimos</span><span>' + f(liqDuo) + '</span></div>';
-      if (novPode && irsFinalNormal > 0) {
-        var outro = mes === 11 ? c(parteFinal - irsFinalNormal - ssFinal) : c(parteFinal - c(irsFinalNormal / 2) - ssFinal);
-        extra += '<div class="lfk-kv"><span>Se for pago em ' + (mes === 11 ? 'dezembro' : 'novembro') + '</span><span>' + f(outro) + '</span></div>';
+      if (novPode && mes === 11 && irsFinalNormal > 0) {
+        extra += '<div class="lfk-kv"><span>Se fosse pago em dezembro</span><span>' + f(c(parteFinal - irsFinalNormal - ssFinal)) + '</span></div>';
       }
     }
     el('sn-r-extra').innerHTML = extra;
@@ -141,9 +141,9 @@
     el('sn-r-frase').textContent = frase;
 
     var alerta = '';
-    if (NOV_ATIVO && p < 1) {
-      if (novPode && irsFinalNormal > 0) alerta = '<div class="lfk-alert is-ok" style="margin-top:1rem">' + NOV_REG[reg] + ', o IRS retido em novembro de 2026 é metade do normal, também no subsídio de Natal pago nesse mês. É um adiantamento da descida do IRS de 2026: o acerto final faz-se na declaração de IRS de 2027.</div>';
-      else if (acima && NOV_REG[reg]) alerta = '<div class="lfk-alert is-warn" style="margin-top:1rem">A retenção a metade de novembro não se aplica a salários acima de ' + f(limite) + ' por mês, por isso a tua retenção não muda.</div>';
+    if (NOV_ATIVO && p < 1 && mes === 11) {
+      if (novPode && irsFinalNormal > 0) alerta = '<div class="lfk-alert is-ok" style="margin-top:1rem">' + NOV_REG[reg] + ', o IRS retido em novembro de 2026 foi metade do normal, também no subsídio de Natal pago nesse mês. É um adiantamento da descida do IRS de 2026: o acerto final faz-se na declaração de IRS de 2027.</div>';
+      else if (acima && NOV_REG[reg]) alerta = '<div class="lfk-alert is-warn" style="margin-top:1rem">A retenção a metade de novembro não se aplica a salários acima de ' + f(limite) + ' por mês, por isso a tua retenção em novembro foi a normal.</div>';
     }
     el('sn-r-alerta').innerHTML = alerta;
   }
