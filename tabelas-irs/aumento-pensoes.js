@@ -111,7 +111,7 @@
 
     var alerta = '';
     if (r.sup > 0) alerta += '<div class="lfk-alert is-ok" style="margin-top:1rem">Antes do aumento, recebes ' + f(r.sup) + ' de suplemento extraordinário com a pensão de dezembro de 2026, sem pedido e sem retenção de IRS. É um pagamento único, que não fica na pensão.</div>';
-    if (!K.final) alerta += '<div class="lfk-alert is-warn" style="margin-top:1rem">Estimativa com os dados da inflação de novembro (estimativa rápida do INE). Os valores finais só ficam fixados na portaria de atualização, no fim de dezembro de 2026.</div>';
+    if (!K.final) alerta += '<div class="lfk-alert is-warn" style="margin-top:1rem">Estimativa com os dados definitivos da inflação de novembro, publicados pelo INE a 14 de dezembro de 2026. Os valores finais só ficam fixados na portaria de atualização, no fim de dezembro de 2026.</div>';
     el('pen-r-alerta').innerHTML = alerta;
   }
 
