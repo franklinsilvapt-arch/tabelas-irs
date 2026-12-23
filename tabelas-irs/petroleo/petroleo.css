@@ -100,7 +100,6 @@
 
 #lfc-pet .lfc-pet-extremos { margin: 16px 0 0 0; }
 
-h2.lfc-pet-chart-title { margin: 0; font-family: inherit; }
 .graph-image-export .lfc-pet-range-sep { width: 1px; background: #E9ECF1; margin: 0 2px; }
 #lfc-pet-historico .lfc-pet-hist-tabela { border: 1px solid #E9ECF1; border-radius: 12px; overflow: hidden; }
 #lfc-pet-historico .lfc-pet-hist-row { display: grid; grid-template-columns: 1fr 1fr 1.1fr 0.9fr; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #E9ECF1; font-size: 13px; color: #4F5969; }
