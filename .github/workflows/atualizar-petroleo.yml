@@ -6,8 +6,8 @@ name: Atualizar preço do petróleo
 # - Uma vez por hora, atualiza o item "Petróleo (hoje)" do CMS do Webflow e publica SÓ esse item.
 #
 # O cron do GitHub chega atrasado e salta corridas. Por isso cada corrida fica a trabalhar até 3 horas
-# (uma leitura a cada 15 minutos) e a corrida seguinte cancela a anterior: mesmo que o GitHub salte
-# duas horas seguidas, os dados continuam a ser atualizados.
+# (uma leitura a cada 15 minutos) e, quando acaba bem, arranca ela própria a seguinte. O cron fica como
+# reserva: volta a arrancar a cadeia ao domingo ou se uma corrida falhar. Uma corrida nova cancela a anterior.
 # Mercado do Brent: de domingo às 23h00 a sexta às 22h00 (UTC). Ao sábado não corre.
 
 on:
@@ -21,6 +21,7 @@ on:
 
 permissions:
   contents: write
+  actions: write # para arrancar a corrida seguinte
 
 concurrency:
   group: atualizar-petroleo
@@ -65,3 +66,16 @@ jobs:
             echo '::endgroup::'
             if [ "$i" -lt "$LEITURAS" ]; then sleep 900; fi
           done
+
+      # Só depois de uma corrida que acabou bem (nunca após erro, para não entrar em ciclo rápido)
+      # e nunca ao sábado, com o mercado fechado.
+      - name: Arranca a corrida seguinte
+        if: success() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%u)" = "6" ]; then
+            echo 'Sábado: mercado fechado, o cron de domingo volta a arrancar.'
+          else
+            gh workflow run atualizar-petroleo.yml --repo "$GITHUB_REPOSITORY" --ref main
+          fi
