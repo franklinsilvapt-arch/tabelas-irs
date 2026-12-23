@@ -122,7 +122,7 @@ export function resultado(D, barris = 1, ref = 'brent') {
   const nome = ref === 'wti' && D.wti ? 'WTI' : 'Brent';
   const litros = barris * LITROS_BARRIL;
   const txtBarris = barris === 1 ? '1 barril' : `${fmtNum(barris, barris % 1 === 0 ? 0 : 1)} barris`;
-  return `${txtBarris} de <strong>${nome}</strong> (${fmtNum(litros, 0)} litros) ${barris === 1 ? 'custa' : 'custam'} hoje cerca de <strong>${fmtUsd(usd * barris)}</strong>, ou seja <strong>${fmtEuro(usd * barris * D.usdEur)}</strong>. Este é o preço do petróleo bruto no mercado internacional, antes de refinação, transporte, margens e impostos.`;
+  return `${txtBarris} de <strong>${nome}</strong> (${fmtNum(litros, 0)} litros) ${barris === 1 ? 'custa' : 'custam'} hoje cerca de <strong>${fmtEuro(usd * barris * D.usdEur)}</strong> (${fmtUsd(usd * barris)}). Este é o preço do petróleo bruto no mercado internacional, antes de refinação, transporte, margens e impostos.`;
 }
 
 // Fecho mais alto e mais baixo do Brent nos últimos 12 meses.

@@ -158,7 +158,7 @@ var LF_PET = {
       txt = qtd === 1 ? '1 barril' : fmtNum(qtd, dec) + ' barris';
       extra = fmtNum(qtd * LITROS, 0) + ' litros';
     }
-    out.innerHTML = txt + ' de <strong>' + (wti ? 'WTI' : 'Brent') + '</strong> (' + extra + ') ' + (qtd === 1 ? 'custa' : 'custam') + ' hoje cerca de <strong>' + fmtUsd(usd * barris) + '</strong>, ou seja <strong>' + fmtEuro(usd * barris * D.usdEur) + '</strong>. Este é o preço do petróleo bruto no mercado internacional, antes de refinação, transporte, margens e impostos.';
+    out.innerHTML = txt + ' de <strong>' + (wti ? 'WTI' : 'Brent') + '</strong> (' + extra + ') ' + (qtd === 1 ? 'custa' : 'custam') + ' hoje cerca de <strong>' + fmtEuro(usd * barris * D.usdEur) + '</strong> (' + fmtUsd(usd * barris) + '). Este é o preço do petróleo bruto no mercado internacional, antes de refinação, transporte, margens e impostos.';
   }
   function renderUnidades() {
     var tb = document.getElementById('lfc-pet-unidades-tbody');
@@ -249,7 +249,7 @@ var LF_PET = {
     '<h2 class="heading-style-h2">Histórico do preço do petróleo</h2>' +
     '<div class="spacer-1-5"></div>' +
     '<div class="text-color-secondary">' +
-    '<div>Em 2025, o barril de Brent custou em média 69,14 USD, ou seja cerca de 61,19€. Dos anos completos desde 2019, o mais caro foi 2022, com uma média de 100,93 USD, e o mais barato foi 2020, com 41,96 USD.</div>' +
+    '<div>Em 2025, o barril de Brent custou em média 69,14 USD, ou seja cerca de 61,19€. Dos anos completos desde 2019, o mais caro foi 2022, com uma média de 100,93 USD. O mais barato foi 2020, com 41,96 USD.</div>' +
     '</div>' +
     '<div class="spacer-1-5"></div>' +
     '<div class="lfc-pet-hist-tabela">' +
