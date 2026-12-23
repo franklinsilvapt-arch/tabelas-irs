@@ -32,6 +32,8 @@ const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Geck
 
 const yahoo = (sim, host, range) => `https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sim)}?range=${range}&interval=1d`;
 
+const domingo = (d) => new Date(`${d}T00:00:00Z`).getUTCDay() === 0;
+
 async function getTexto(url) {
   const headers = { 'user-agent': UA, accept: 'application/json,text/plain,*/*' };
   if (url.startsWith('https://r.jina.ai/')) { headers['x-no-cache'] = 'true'; headers['x-respond-with'] = 'text'; }
@@ -55,7 +57,9 @@ async function grafico(sim, range) {
       const serie = [];
       for (let k = 0; k < ts.length; k++) {
         const v = Number(fechos[k]);
-        if (Number.isFinite(v) && v > 0) serie.push({ d: new Date((ts[k] + (meta.gmtoffset || 0)) * 1000).toISOString().slice(0, 10), v });
+        const d = new Date((ts[k] + (meta.gmtoffset || 0)) * 1000).toISOString().slice(0, 10);
+        // Ao domingo à noite só abre a sessão de segunda: não é um fecho
+        if (Number.isFinite(v) && v > 0 && !domingo(d)) serie.push({ d, v });
       }
       return { preco: meta.regularMarketPrice, em: new Date(meta.regularMarketTime * 1000).toISOString(), serie, rota: url.slice(0, 40) };
     } catch (e) { erro = e; console.log(`  ${sim}: falhou ${url.slice(0, 60)} (${e.message})`); }
@@ -130,7 +134,7 @@ async function main() {
   } else {
     brent = await grafico('BZ=F', '2y');
     wti = await grafico('CL=F', '5d').catch(() => null);
-    fx = await grafico('EURUSD=X', '1y').catch(() => null);
+    fx = await grafico('EURUSD=X', '2y').catch(() => null);
   }
   if (fx && fx.preco > 0.5 && fx.preco < 2.5) { usdEur = 1 / fx.preco; fonteCambio = 'EUR/USD do momento'; } else {
     usdEur = await cambioBce(); fonteCambio = 'câmbio de referência do BCE';
@@ -160,7 +164,7 @@ async function main() {
   const mapa = new Map((atual.hist || []).map((h) => [h.d, h]));
   for (const h of hist) mapa.set(h.d, h);
   const corte = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
-  D.hist = [...mapa.values()].filter((h) => h.d >= corte && h.d < dataSessao).sort((a, b) => (a.d < b.d ? -1 : 1));
+  D.hist = [...mapa.values()].filter((h) => h.d >= corte && h.d < dataSessao && !domingo(h.d)).sort((a, b) => (a.d < b.d ? -1 : 1));
 
   const X = derivados(D);
   const dados = {

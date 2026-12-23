@@ -69,19 +69,19 @@ export function derivados(D) {
 }
 
 export function chipsBrent(D, X) {
-  const eur = `<span data-brent-eur style="color:#202432;font-weight:700">${fmtEuro(X.eurBarril)}</span>`;
+  const eur = `<span data-brent-usd style="color:#202432;font-weight:700">${fmtUsd(D.brent)}</span>`;
   if (typeof X.varDia === 'number') {
-    return `Sessão: <span class="lfc-pet-var ${classeVar(X.varDia)}" data-var-dia>${fmtPct(X.varDia)}</span> <span class="lfc-pet-prices-sep">·</span> Em euros: ${eur}`;
+    return `Sessão: <span class="lfc-pet-var ${classeVar(X.varDia)}" data-var-dia>${fmtPct(X.varDia)}</span> <span class="lfc-pet-prices-sep">·</span> Em dólares: ${eur}`;
   }
-  return `Em euros: ${eur}`;
+  return `Em dólares: ${eur}`;
 }
 export function chipsWti(D, X) {
   if (!X.wtiEur) return 'Sem cotação de momento';
-  const eur = `<span data-wti-eur style="color:#202432;font-weight:700">${fmtEuro(X.wtiEur)}</span>`;
+  const eur = `<span data-wti-usd style="color:#202432;font-weight:700">${fmtUsd(D.wti)}</span>`;
   if (typeof X.varWti === 'number') {
-    return `Sessão: <span class="lfc-pet-var ${classeVar(X.varWti)}" data-var-wti>${fmtPct(X.varWti)}</span> <span class="lfc-pet-prices-sep">·</span> Em euros: ${eur}`;
+    return `Sessão: <span class="lfc-pet-var ${classeVar(X.varWti)}" data-var-wti>${fmtPct(X.varWti)}</span> <span class="lfc-pet-prices-sep">·</span> Em dólares: ${eur}`;
   }
-  return `Em euros: ${eur}`;
+  return `Em dólares: ${eur}`;
 }
 export function frasePeriodos(D) {
   const ref = (D.hist || []).length ? D.hist[D.hist.length - 1].d : null;
@@ -101,8 +101,8 @@ export function frase(D) {
   if (typeof X.varDia === 'number' && Math.abs(X.varDia) >= 0.0005) {
     dia = ` Face ao fecho anterior, o Brent ${X.varDia > 0 ? 'sobe' : 'desce'} cerca de ${fmtPct(X.varDia).replace('+', '').replace('-', '')}.`;
   }
-  const wti = X.wtiEur ? ` O barril de <strong>WTI</strong>, a referência americana, está nos <strong>${fmtUsd(D.wti)}</strong>.` : '';
-  return `A <strong>${dataPT(X.data)}</strong>, às ${X.hora}, o barril de <strong>petróleo Brent</strong> custa cerca de <strong>${fmtUsd(D.brent)}</strong>, ou seja <strong>${fmtEuro(X.eurBarril)}</strong> ao câmbio dessa hora. Como um barril tem 159 litros, o litro de crude fica em cerca de <strong>${fmtEuro(X.eurLitro, 3)}</strong>.${wti}${dia}${frasePeriodos(D)}`;
+  const wti = X.wtiEur ? ` O barril de <strong>WTI</strong>, a referência americana, está nos <strong>${fmtEuro(X.wtiEur)}</strong> (${fmtUsd(D.wti)}).` : '';
+  return `A <strong>${dataPT(X.data)}</strong>, às ${X.hora}, o barril de <strong>petróleo Brent</strong> custa cerca de <strong>${fmtEuro(X.eurBarril)}</strong> (${fmtUsd(D.brent)}) ao câmbio dessa hora. Como um barril tem 159 litros, o litro de crude fica em cerca de <strong>${fmtEuro(X.eurLitro, 3)}</strong>.${wti}${dia}${frasePeriodos(D)}`;
 }
 export function linhasUnidades(D) {
   const X = derivados(D);
@@ -140,18 +140,44 @@ export function fraseExtremos(D) {
   return x ? `Nos últimos 12 meses, o fecho mais alto do Brent foi de <strong>${fmtUsd(x.max.brent)}</strong> (${dataPT(x.max.d)}) e o mais baixo de <strong>${fmtUsd(x.min.brent)}</strong> (${dataPT(x.min.d)}).` : '';
 }
 
+// Brent por ano: preço à vista da EIA (série diária RBRTE) e média em euros ao câmbio médio anual do BCE.
+// Só anos completos. Em janeiro, acrescenta-se aqui o ano que fechou (e em petroleo.js).
+export const ANOS = [
+  { ano: 2025, usd: 69.14, eur: 61.19, max: 83.48, min: 59.93 },
+  { ano: 2024, usd: 80.52, eur: 74.39, max: 93.12, min: 70.31 },
+  { ano: 2023, usd: 82.49, eur: 76.29, max: 97.10, min: 71.03 },
+  { ano: 2022, usd: 100.93, eur: 95.85, max: 133.18, min: 76.02 },
+  { ano: 2021, usd: 70.86, eur: 59.91, max: 85.76, min: 50.37 },
+  { ano: 2020, usd: 41.96, eur: 36.73, max: 70.25, min: 9.12 },
+  { ano: 2019, usd: 64.30, eur: 57.44, max: 74.94, min: 53.23 }
+];
+export function linhasAnos() {
+  return ANOS.map((a) => `<div class="lfc-pet-hist-row is-ano"><div>${a.ano}</div><div class="is-valor">${fmtNum(a.eur, 2)}</div><div>${fmtNum(a.usd, 2)}</div><div>${fmtNum(a.max, 2)}</div><div>${fmtNum(a.min, 2)}</div></div>`).join('');
+}
+// Últimos 30 fechos diários, do mais recente para o mais antigo.
+export function linhasDias(D) {
+  const s = (D.hist || []).slice(-31);
+  let html = '';
+  for (let i = s.length - 1; i >= 1; i--) {
+    const v = s[i].brent / s[i - 1].brent - 1;
+    html += `<div class="lfc-pet-hist-row"><div>${s[i].d.split('-').reverse().join('/')}</div><div class="is-valor">${fmtEuro(s[i].eur)}</div><div>${fmtUsd(s[i].brent)}</div><div class="${classeVar(v)}">${fmtPct(v)}</div></div>`;
+  }
+  return html;
+}
+
 const embed = (html) => `<div data-rt-embed-type='true'>${html}</div>`;
 
 // Campos do item "Petróleo (hoje)" do CMS.
 export function camposDoItem(D) {
   const X = derivados(D);
   const hero = preenche(modelo('petroleo-hero.tpl.html'), {
-    BRENT: fmtUsd(D.brent), WTI: D.wti ? fmtUsd(D.wti) : '-',
+    BRENT: fmtEuro(X.eurBarril), WTI: X.wtiEur ? fmtEuro(X.wtiEur) : '-',
     CHIPS_BRENT: chipsBrent(D, X), CHIPS_WTI: chipsWti(D, X),
     HEADLINE: frase(D), DATA: `${dataPT(X.data)} às ${X.hora}`
   });
   const calc = preenche(modelo('petroleo-calculadora.tpl.html'), { RESULT: resultado(D), ROWS: linhasUnidades(D), EXTREMOS: fraseExtremos(D) });
   const x = extremos(D);
+  const historico = preenche(modelo('petroleo-historico.tpl.html'), { ANOS: linhasAnos(), DIAS: linhasDias(D) });
   const faq = preenche(modelo('petroleo-faq.tpl.html'), {
     BRENT: fmtUsd(D.brent), BRENT_EUR: fmtEuro(X.eurBarril), LITRO: fmtEuro(X.eurLitro, 3),
     WTI: D.wti ? fmtUsd(D.wti) : '-',
@@ -160,7 +186,7 @@ export function camposDoItem(D) {
   });
   const resumo = [X.data, X.hora, `Brent ${fmtUsd(D.brent)}`, `WTI ${D.wti ? fmtUsd(D.wti) : '-'}`,
     `${fmtEuro(X.eurBarril)}/barril`, `USD/EUR ${D.usdEur.toFixed(4)}`, `sessão ${typeof X.varDia === 'number' ? fmtPct(X.varDia) : 'n/d'}`].join(' | ');
-  const campos = { resumo, 'hero-html': embed(hero), 'calculadora-html': embed(calc), 'faq-html': embed(faq) };
+  const campos = { resumo, 'hero-html': embed(hero), 'calculadora-html': embed(calc), 'faq-html': embed(`${historico}\n${faq}`) };
   for (const k of ['hero-html', 'calculadora-html', 'faq-html']) {
     if (/@@|undefined|NaN/.test(campos[k])) throw new Error(`markup inválido em ${k}`);
   }
