@@ -1,10 +1,10 @@
 {
  "spot": {
-  "xagUsd": 41.433,
+  "xagUsd": 40.831,
   "usdEur": 0.9355,
-  "eurG": 1.2461,
-  "data": "2026-12-22",
-  "atualizadoEm": "2026-12-22T21:01:22Z",
+  "eurG": 1.228,
+  "data": "2026-12-23",
+  "atualizadoEm": "2026-12-23T13:47:40Z",
   "fonte": "api.gold-api.com + api.frankfurter.dev (BCE)"
  },
  "fonteHist": "fecho dos futuros de prata COMEX ao câmbio do BCE até 26/11/2026, depois registo diário do Literacia Financeira",
@@ -1076,6 +1076,10 @@
   {
    "d": "2026-12-22",
    "eur": 1.2461
+  },
+  {
+   "d": "2026-12-23",
+   "eur": 1.228
   }
  ]
 }
