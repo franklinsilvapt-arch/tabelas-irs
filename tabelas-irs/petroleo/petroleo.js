@@ -50,7 +50,7 @@ var LF_PET = {
     var d = {
       brent: s.brentUsd, wti: s.wtiUsd || null, usdEur: s.usdEur,
       prevBrent: s.prevBrent, prevWti: s.prevWti, mercadoEm: s.mercadoEm, atualizadoEm: s.atualizadoEm,
-      hist: Array.isArray(j.hist) ? j.hist.filter(function (h) { return h && typeof h.d === 'string' && h.brent > 5 && h.brent < 400; }) : [],
+      hist: Array.isArray(j.hist) ? j.hist.filter(function (h) { return h && typeof h.d === 'string' && h.brent > 5 && h.brent < 400 && new Date(h.d + 'T00:00:00Z').getUTCDay() !== 0; }) : [],
       fonteHist: j.fonteHist || ''
     };
     d.eurBarril = d.brent * d.usdEur;
@@ -65,20 +65,20 @@ var LF_PET = {
     return d;
   }
 
-  function chip(v, attr, eur) {
-    var e = '<span ' + attr + '-eur style="color:#202432;font-weight:700">' + fmtEuro(eur) + '</span>';
-    if (typeof v !== 'number') return 'Em euros: ' + e;
-    return 'Sessão: <span class="lfc-pet-var ' + classeVar(v) + '">' + fmtPct(v) + '</span> <span class="lfc-pet-prices-sep">·</span> Em euros: ' + e;
+  function chip(v, attr, usd) {
+    var e = '<span ' + attr + '-usd style="color:#202432;font-weight:700">' + fmtUsd(usd) + '</span>';
+    if (typeof v !== 'number') return 'Em dólares: ' + e;
+    return 'Sessão: <span class="lfc-pet-var ' + classeVar(v) + '">' + fmtPct(v) + '</span> <span class="lfc-pet-prices-sep">·</span> Em dólares: ' + e;
   }
   function renderCards() {
     var b = document.querySelector('#lfc-pet-card-brent [data-brent]');
     var w = document.querySelector('#lfc-pet-card-wti [data-wti]');
-    if (b) b.textContent = fmtUsd(D.brent);
-    if (w) w.textContent = D.wti ? fmtUsd(D.wti) : '-';
+    if (b) b.textContent = fmtEuro(D.eurBarril);
+    if (w) w.textContent = D.wtiEur ? fmtEuro(D.wtiEur) : '-';
     var cb = document.getElementById('lfc-pet-chips-brent');
     var cw = document.getElementById('lfc-pet-chips-wti');
-    if (cb) cb.innerHTML = chip(D.varDia, 'data-brent', D.eurBarril);
-    if (cw) cw.innerHTML = D.wtiEur ? chip(D.varWti, 'data-wti', D.wtiEur) : 'Sem cotação de momento';
+    if (cb) cb.innerHTML = chip(D.varDia, 'data-brent', D.brent);
+    if (cw) cw.innerHTML = D.wtiEur ? chip(D.varWti, 'data-wti', D.wti) : 'Sem cotação de momento';
   }
   function frasePeriodos() {
     var p = [[7, 'em 7 dias'], [30, 'em 30 dias'], [365, 'num ano']].map(function (x) {
@@ -96,8 +96,8 @@ var LF_PET = {
     if (typeof D.varDia === 'number' && Math.abs(D.varDia) >= 0.0005) {
       dia = ' Face ao fecho anterior, o Brent ' + (D.varDia > 0 ? 'sobe' : 'desce') + ' cerca de ' + fmtPct(D.varDia).replace('+', '').replace('-', '') + '.';
     }
-    var wti = D.wtiEur ? ' O barril de <strong>WTI</strong>, a referência americana, está nos <strong>' + fmtUsd(D.wti) + '</strong>.' : '';
-    el.innerHTML = 'A <strong>' + dataPT(D.data) + '</strong>, às ' + D.hora + ', o barril de <strong>petróleo Brent</strong> custa cerca de <strong>' + fmtUsd(D.brent) + '</strong>, ou seja <strong>' + fmtEuro(D.eurBarril) + '</strong> ao câmbio dessa hora. Como um barril tem 159 litros, o litro de crude fica em cerca de <strong>' + fmtEuro(D.eurLitro, 3) + '</strong>.' + wti + dia + frasePeriodos();
+    var wti = D.wtiEur ? ' O barril de <strong>WTI</strong>, a referência americana, está nos <strong>' + fmtEuro(D.wtiEur) + '</strong> (' + fmtUsd(D.wti) + ').' : '';
+    el.innerHTML = 'A <strong>' + dataPT(D.data) + '</strong>, às ' + D.hora + ', o barril de <strong>petróleo Brent</strong> custa cerca de <strong>' + fmtEuro(D.eurBarril) + '</strong> (' + fmtUsd(D.brent) + ') ao câmbio dessa hora. Como um barril tem 159 litros, o litro de crude fica em cerca de <strong>' + fmtEuro(D.eurLitro, 3) + '</strong>.' + wti + dia + frasePeriodos();
   }
   function renderStatus() {
     var dataEl = document.getElementById('lfc-pet-data-atualizado');
@@ -158,7 +158,7 @@ var LF_PET = {
       txt = qtd === 1 ? '1 barril' : fmtNum(qtd, dec) + ' barris';
       extra = fmtNum(qtd * LITROS, 0) + ' litros';
     }
-    out.innerHTML = txt + ' de <strong>' + (wti ? 'WTI' : 'Brent') + '</strong> (' + extra + ') ' + (qtd === 1 ? 'custa' : 'custam') + ' hoje cerca de <strong>' + fmtUsd(usd * barris) + '</strong>, ou seja <strong>' + fmtEuro(usd * barris * D.usdEur) + '</strong>. Este é o preço do petróleo bruto no mercado internacional, antes de refinação, transporte, margens e impostos.';
+    out.innerHTML = txt + ' de <strong>' + (wti ? 'WTI' : 'Brent') + '</strong> (' + extra + ') ' + (qtd === 1 ? 'custa' : 'custam') + ' hoje cerca de <strong>' + fmtEuro(usd * barris * D.usdEur) + '</strong> (' + fmtUsd(usd * barris) + '). Este é o preço do petróleo bruto no mercado internacional, antes de refinação, transporte, margens e impostos.';
   }
   function renderUnidades() {
     var tb = document.getElementById('lfc-pet-unidades-tbody');
@@ -211,6 +211,62 @@ var LF_PET = {
     var m = { '[data-faq-brent]': fmtUsd(D.brent), '[data-faq-brent-eur]': fmtEuro(D.eurBarril), '[data-faq-litro]': fmtEuro(D.eurLitro, 3), '[data-faq-wti]': D.wti ? fmtUsd(D.wti) : '-' };
     Object.keys(m).forEach(function (s) { document.querySelectorAll(s).forEach(function (el) { el.textContent = m[s]; }); });
   }
+  // Brent por ano: preço à vista da EIA (série diária RBRTE) e média em euros ao câmbio médio anual do BCE.
+  // Só anos completos. Em janeiro, acrescenta-se aqui o ano que fechou (e em petroleo-render.mjs).
+  var ANOS = [
+    { ano: 2025, usd: 69.14, eur: 61.19, max: 83.48, min: 59.93 },
+    { ano: 2024, usd: 80.52, eur: 74.39, max: 93.12, min: 70.31 },
+    { ano: 2023, usd: 82.49, eur: 76.29, max: 97.10, min: 71.03 },
+    { ano: 2022, usd: 100.93, eur: 95.85, max: 133.18, min: 76.02 },
+    { ano: 2021, usd: 70.86, eur: 59.91, max: 85.76, min: 50.37 },
+    { ano: 2020, usd: 41.96, eur: 36.73, max: 70.25, min: 9.12 },
+    { ano: 2019, usd: 64.30, eur: 57.44, max: 74.94, min: 53.23 }
+  ];
+  function linhasAnos() {
+    return ANOS.map(function (a) {
+      return '<div class="lfc-pet-hist-row is-ano"><div>' + a.ano + '</div><div class="is-valor">' + fmtNum(a.eur, 2) + '</div><div>' + fmtNum(a.usd, 2) + '</div><div>' + fmtNum(a.max, 2) + '</div><div>' + fmtNum(a.min, 2) + '</div></div>';
+    }).join('');
+  }
+  /* A secção vem no HTML do CMS (petroleo-historico.tpl.html). Se ainda não vier, é montada aqui. */
+  function renderHistorico() {
+    if (!document.getElementById('lfc-pet-historico')) {
+      var faq = Array.prototype.filter.call(document.querySelectorAll('h2'), function (h) { return /Perguntas frequentes/.test(h.textContent); })[0];
+      if (!faq) return;
+      faq.insertAdjacentHTML('beforebegin', HTML_HISTORICO());
+    }
+    var el = document.getElementById('lfc-pet-hist-dias');
+    var s = D.hist.slice(-31);
+    if (!el || s.length < 2) return;
+    var html = '';
+    for (var i = s.length - 1; i >= 1; i--) {
+      var v = s[i].brent / s[i - 1].brent - 1;
+      html += '<div class="lfc-pet-hist-row"><div>' + s[i].d.split('-').reverse().join('/') + '</div><div class="is-valor">' + fmtEuro(s[i].eur) + '</div><div>' + fmtUsd(s[i].brent) + '</div><div class="' + classeVar(v) + '">' + fmtPct(v) + '</div></div>';
+    }
+    el.innerHTML = html;
+  }
+  function HTML_HISTORICO() {
+    return '<div id="lfc-pet-historico">' +
+    '<h2 class="heading-style-h2">Histórico do preço do petróleo</h2>' +
+    '<div class="spacer-1-5"></div>' +
+    '<div class="text-color-secondary">' +
+    '<div>Em 2025, o barril de Brent custou em média 69,14 USD, ou seja cerca de 61,19€. Dos anos completos desde 2019, o mais caro foi 2022, com uma média de 100,93 USD. O mais barato foi 2020, com 41,96 USD.</div>' +
+    '</div>' +
+    '<div class="spacer-1-5"></div>' +
+    '<div class="lfc-pet-hist-tabela">' +
+    '<div class="lfc-pet-hist-row is-ano is-head"><div>Ano</div><div>Média (€)</div><div>Média (USD)</div><div>Máximo (USD)</div><div>Mínimo (USD)</div></div>' +
+    '' + linhasAnos() + '' +
+    '</div>' +
+    '<p class="lfc-pet-graph-disclaimer">Preço à vista do Brent por barril. Fontes: <a href="https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&amp;s=RBRTE&amp;f=D" target="_blank" rel="noopener" class="blue-link">EIA</a> (preços) e <a href="https://data.ecb.europa.eu/data/datasets/EXR/EXR.A.USD.EUR.SP00.A" target="_blank" rel="noopener" class="blue-link">BCE</a> (câmbio médio de cada ano, por isso a média em euros é aproximada). O preço à vista difere um pouco dos contratos futuros usados no resto da página.</p>' +
+    '<details class="lfc-pet-hist-dias">' +
+    '<summary>Ver os últimos 30 fechos diários do Brent</summary>' +
+    '<div class="lfc-pet-hist-tabela">' +
+    '<div class="lfc-pet-hist-row is-head"><div>Data</div><div>Brent (€)</div><div>Brent (USD)</div><div>Variação</div></div>' +
+    '<div id="lfc-pet-hist-dias"></div>' +
+    '</div>' +
+    '</details>' +
+    '<div class="spacer-4"></div>' +
+    '</div>';
+  }
   function hidePlaceholder() {
     var all = document.querySelectorAll('div, p, span');
     for (var i = 0; i < all.length; i++) {
@@ -229,7 +285,7 @@ var LF_PET = {
     s.textContent = JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'Article',
-      headline: 'Preço do petróleo hoje: Brent e WTI (' + dataPT(D.data) + ')',
+      headline: 'Preço do barril de petróleo hoje em euros (' + dataPT(D.data) + ')',
       inLanguage: 'pt-PT',
       datePublished: '2026-11-27',
       dateModified: D.data,
@@ -241,7 +297,7 @@ var LF_PET = {
   }
   function syncTitulo() {
     var h1 = document.querySelector('h1');
-    if (h1 && /petróleo/i.test(h1.textContent)) h1.innerHTML = 'Preço do petróleo hoje: Brent e WTI<span class="lfc-pet-h1-data">(' + dataPT(D.data) + ')</span>';
+    if (h1 && /petróleo/i.test(h1.textContent)) h1.innerHTML = 'Preço do barril de petróleo hoje em euros<span class="lfc-pet-h1-data">(' + dataPT(D.data) + ')</span>';
   }
 
   function render() {
@@ -254,6 +310,7 @@ var LF_PET = {
     bindCalc();
     renderFaq();
     renderExtremos();
+    renderHistorico();
     hidePlaceholder();
     document.querySelectorAll('.all-results_wrapper').forEach(function (w) { w.style.display = 'flex'; });
     window.__lfcPetResults = D;
@@ -295,9 +352,11 @@ var LF_PET = {
 (function () {
   var MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
   var MESES_CURTOS = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-  var RANGES = { '1m': 31, '3m': 92, '6m': 183, '1a': 366 };
+  var RANGES = { '1m': 31, '3m': 92, '6m': 183, '1a': 365 };
   var rangeAtivo = '3m';
   var HIST = [];
+  /* Sem o botão €/USD na página (versão antiga do painel), o gráfico fica em dólares */
+  var moeda = document.querySelector('.lfc-pet-moeda-btn') ? 'eur' : 'usd';
 
   function fmt2(v) { return v.toFixed(2).replace('.', ','); }
   function fmtPct(v) { return (v >= 0 ? '+' : '-') + Math.abs(v * 100).toFixed(1).replace('.', ',') + '%'; }
@@ -328,7 +387,7 @@ var LF_PET = {
         type: 'line',
         data: {
           labels: serie.map(function (h) { return dataCurta(h.d); }),
-          datasets: [{ label: 'Brent (USD/barril)', data: serie.map(function (h) { return h.brent; }), borderColor: '#202432', backgroundColor: 'rgba(32,36,50,0.06)', borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 4, pointBackgroundColor: '#202432', fill: true, tension: 0.25 }]
+          datasets: [{ label: 'Brent por barril', data: serie.map(function (h) { return moeda === 'eur' ? h.eur : h.brent; }), borderColor: '#202432', backgroundColor: 'rgba(32,36,50,0.06)', borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 4, pointBackgroundColor: '#202432', fill: true, tension: 0.25 }]
         },
         options: {
           responsive: true, maintainAspectRatio: false, animation: false,
@@ -342,13 +401,13 @@ var LF_PET = {
               usePointStyle: true, bodySpacing: 5, boxPadding: 3,
               callbacks: {
                 title: function (t) { return dataLonga(serie[t[0].dataIndex].d); },
-                label: function (c) { var h = serie[c.dataIndex]; return fmt2(h.brent) + ' USD por barril (' + fmt2(h.eur) + '€)'; }
+                label: function (c) { var h = serie[c.dataIndex]; return moeda === 'eur' ? fmt2(h.eur) + '€ por barril (' + fmt2(h.brent) + ' USD)' : fmt2(h.brent) + ' USD por barril (' + fmt2(h.eur) + '€)'; }
               }
             }
           },
           scales: {
             x: { grid: { display: false }, ticks: { color: '#4F5969', font: { family: 'Inter', size: 10, weight: '500' }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
-            y: { grid: { color: '#E5E7EB', drawBorder: false }, ticks: { color: '#4F5969', font: { family: 'Inter', size: 10, weight: '500' }, callback: function (v) { return v.toFixed(0) + ' USD'; } } }
+            y: { grid: { color: '#E5E7EB', drawBorder: false }, ticks: { color: '#4F5969', font: { family: 'Inter', size: 10, weight: '500' }, callback: function (v) { return v.toFixed(0) + (moeda === 'eur' ? '€' : ' USD'); } } }
           }
         }
       });
@@ -357,6 +416,7 @@ var LF_PET = {
 
   function renderTabela() {
     var tbody = document.getElementById('lfc-pet-tabela-tbody');
+    var eurPrimeiro = !!tbody && tbody.hasAttribute('data-eur-primeiro');
     if (!tbody || !HIST.length) return;
     var serie = HIST.slice(-16);
     var html = '';
@@ -366,8 +426,8 @@ var LF_PET = {
       var cls = v >= 0.0005 ? 'is-up' : (v <= -0.0005 ? 'is-down' : '');
       html += '<div class="lfc-pet-tabela-row">' +
         '<div class="lfc-pet-tabela-cell">' + dataTabela(h.d) + '</div>' +
-        '<div class="lfc-pet-tabela-cell">' + fmt2(h.brent) + ' USD</div>' +
-        '<div class="lfc-pet-tabela-cell">' + fmt2(h.eur) + '€</div>' +
+        '<div class="lfc-pet-tabela-cell">' + (eurPrimeiro ? fmt2(h.eur) + '€' : fmt2(h.brent) + ' USD') + '</div>' +
+        '<div class="lfc-pet-tabela-cell">' + (eurPrimeiro ? fmt2(h.brent) + ' USD' : fmt2(h.eur) + '€') + '</div>' +
         '<div class="lfc-pet-tabela-cell"><span class="lfc-pet-tabela-var ' + cls + '">' + fmtPct(v) + '</span></div>' +
         '</div>';
     }
@@ -392,6 +452,19 @@ var LF_PET = {
     if (!btn) return;
     rangeAtivo = btn.getAttribute('data-range') || '3m';
     document.querySelectorAll('.lfc-pet-range-btn').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+    renderChart();
+  });
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.lfc-pet-moeda-btn');
+    if (!btn) return;
+    moeda = btn.getAttribute('data-moeda') === 'usd' ? 'usd' : 'eur';
+    document.querySelectorAll('.lfc-pet-moeda-btn').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+    var nome = moeda === 'eur' ? 'euros' : 'dólares';
+    var fonte = document.getElementById('lfc-pet-chart-fonte');
+    var legenda = document.querySelector('#lfc-pet-chart-panel .lfc-pet-legend-text');
+    if (fonte) fonte.textContent = 'Fecho diário do petróleo Brent em ' + nome + ' por barril';
+    if (legenda) legenda.textContent = 'Brent - ' + nome + ' por barril';
     renderChart();
   });
 

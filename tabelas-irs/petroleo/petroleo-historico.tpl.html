@@ -1,0 +1,21 @@
+<div id="lfc-pet-historico">
+<h2 class="heading-style-h2">Histórico do preço do petróleo</h2>
+<div class="spacer-1-5"></div>
+<div class="text-color-secondary">
+  <div>Em 2025, o barril de Brent custou em média 69,14 USD, ou seja cerca de 61,19€. Dos anos completos desde 2019, o mais caro foi 2022, com uma média de 100,93 USD. O mais barato foi 2020, com 41,96 USD.</div>
+</div>
+<div class="spacer-1-5"></div>
+<div class="lfc-pet-hist-tabela">
+  <div class="lfc-pet-hist-row is-ano is-head"><div>Ano</div><div>Média (€)</div><div>Média (USD)</div><div>Máximo (USD)</div><div>Mínimo (USD)</div></div>
+  @@ANOS@@
+</div>
+<p class="lfc-pet-graph-disclaimer">Preço à vista do Brent por barril. Fontes: <a href="https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&amp;s=RBRTE&amp;f=D" target="_blank" rel="noopener" class="blue-link">EIA</a> (preços) e <a href="https://data.ecb.europa.eu/data/datasets/EXR/EXR.A.USD.EUR.SP00.A" target="_blank" rel="noopener" class="blue-link">BCE</a> (câmbio médio de cada ano, por isso a média em euros é aproximada). O preço à vista difere um pouco dos contratos futuros usados no resto da página.</p>
+<details class="lfc-pet-hist-dias">
+  <summary>Ver os últimos 30 fechos diários do Brent</summary>
+  <div class="lfc-pet-hist-tabela">
+    <div class="lfc-pet-hist-row is-head"><div>Data</div><div>Brent (€)</div><div>Brent (USD)</div><div>Variação</div></div>
+    <div id="lfc-pet-hist-dias">@@DIAS@@</div>
+  </div>
+</details>
+<div class="spacer-4"></div>
+</div>
