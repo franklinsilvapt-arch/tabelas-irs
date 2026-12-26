@@ -117,5 +117,33 @@ async function correrTestes(N) {
   }
   out.baixa = { testes: n, erros: erros.slice(0, 5), nErros: erros.length };
   f.remove();
+  /* ---------- Pensao liquida ---------- */
+  f = await abrir('simulador-pensao-liquida'); d = f.contentDocument; w = f.contentWindow; erros = []; n = 0;
+  var IASP = 555.39, PCT = [0.034, 0.0289, 0.0264], DEPP = { nc: 34.29, c2: 21.43, c1: 42.86 };
+  function subida(v) {
+    if (v <= c(2 * IASP)) return c(v * PCT[0]);
+    if (v <= c(6 * IASP)) return Math.max(c(v * PCT[1]), c(c(2 * IASP) * PCT[0]));
+    if (v <= c(12 * IASP)) return Math.max(c(v * PCT[2]), c(c(6 * IASP) * PCT[1]));
+    return 0;
+  }
+  function irsPensao(v, q) {
+    var k = q.def ? (q.sit === 'c1' ? 'XI' : 'X') : (q.sit === 'c1' ? 'IX' : 'VIII');
+    var l = w.__lfIrsTabelas[q.reg].filter(function (z) { return z.k === k; })[0].r.filter(function (z) { return z[0] === null || v <= z[0]; })[0];
+    if (!l[1]) return 0;
+    var ab = typeof l[2] === 'number' ? l[2] : l[2][0] / 100 * l[2][1] * (l[2][2] - v);
+    return c(Math.max(0, v * l[1] / 100 - ab - DEPP[q.sit] * q.dep));
+  }
+  function adseP(v) { return v <= 635 ? 0 : Math.min(c(v * 0.035), c(v - 635)); }
+  for (i = 0; i < N; i++) {
+    o = { p: rnd([320, 635, 640, 655, 889.75, 920, 921, 1000, 1110.78, 1200, 1543.35, 1816, 2300, 3332.34, 4500, 6664.68, 6700, 12000]), modo: rnd(['2026', '2027']), reg: rnd(REG), sit: rnd(SIT), dep: ri(0, 5), def: Math.random() < 0.25, adse: Math.random() < 0.4 };
+    setNum(d, 'pl-valor', o.p); setRad(d, 'pl-modo', o.modo); setSel(d, 'pl-regiao', o.reg); setSel(d, 'pl-sit', o.sit); setSel(d, 'pl-dep', o.dep); setChk(d, 'pl-def', o.def); setChk(d, 'pl-adse', o.adse);
+    await calcular(d, 'pl-calcular'); n++;
+    var nova = o.modo === '2026' ? c(o.p + subida(o.p)) : o.p;
+    esperado = c(nova - irsPensao(nova, o) - (o.adse ? adseP(nova) : 0));
+    var vals = Array.prototype.map.call(d.querySelectorAll('#pl-r-linhas .lfk-kv'), function (z) { return eur(z.lastElementChild.textContent); });
+    if (Math.abs(vals[0] - esperado) > 0.011 || Math.abs(vals[1] - nova) > 0.011 || Math.abs(vals[vals.length - 1] - c(esperado * 14)) > 0.011 || /NaN|undefined/.test(d.getElementById('pl-resultados').textContent)) erros.push([o, { liquido: esperado, bruto: nova }, vals]);
+  }
+  out.pensao = { testes: n, erros: erros.slice(0, 5), nErros: erros.length };
+  f.remove();
   return out;
 }
