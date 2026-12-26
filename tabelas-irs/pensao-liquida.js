@@ -73,7 +73,7 @@
 
   function html() {
     var dep = '';
-    for (var d = 0; d <= 6; d++) dep += '<option value="' + d + '">' + (d === 0 ? 'Nenhum' : d) + '</option>';
+    for (var d = 0; d <= 5; d++) dep += '<option value="' + d + '">' + (d === 0 ? 'Nenhum' : d) + '</option>';
     var ajuda = function (t) { return '<span class="lfk-help-wrap"><span class="lfk-help" tabindex="0" aria-label="Ajuda"></span><span class="lfk-help-box">' + t + '</span></span>'; };
     return '' +
       '<div class="lfk-calc">' +
