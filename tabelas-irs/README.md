@@ -7,6 +7,7 @@ Ferramenta da página `/tabelas-irs` do literaciafinanceira.pt: as 11 tabelas de
 - `tabelas-irs.js` e `tabelas-irs.css`. O CSS é um suplemento ao `comparador-depositos.css` (repositório `depositos-comparator`), que tem o design system comum.
 - `data/irs.json`: escalões nacionais, tabelas de retenção do continente, IAS e mínimo de existência. É mantido pelo `atualizar_irs.py` (workflow "Atualizar tabelas de IRS", três vezes por dia) e substitui os valores por omissão que estão no topo do JS.
 - As tabelas dos Açores e da Madeira estão só no `tabelas-irs.js` (constantes `RET_A` e `RET_M`) e são atualizadas à mão.
+- `pensao-liquida.js`: simulador de pensão líquida (página `/simulador-pensao-liquida`, monta-se em `#lf-pl`). Usa o motor do `tabelas-irs.js` e o aumento anual do `aumento-pensoes.js`. As tabelas de pensões de 2026 (constante `T26`) ficam fixas, para comparar com o que a pessoa recebia nesse ano.
 
 ## Fontes
 
@@ -23,7 +24,8 @@ Ferramenta da página `/tabelas-irs` do literaciafinanceira.pt: as 11 tabelas de
    Novembro de 2026: o despacho das Finanças de 14/10/2026 manda reter só metade do valor das tabelas do Despacho n.º 233-A/2026 em novembro, também no subsídio de Natal pago nesse mês. Não traz tabelas novas, por isso o workflow não o lê (se o apanhar, falha ao procurar as tabelas e os dados ficam como estão). A regra está no JS (constante `NOV`): mostra a linha "IRS retido em novembro" e os avisos até 30 de novembro e sai sozinha a 1 de dezembro. Os Açores (Despacho n.º 12610-A/2026) e a Madeira ([Despacho n.º 434/2026, JORAM de 29/10/2026](https://joram.madeira.gov.pt/joram/2serie/Ano%20de%202026/IISerie-196-2026-10-29Supl.pdf)) seguem a mesma regra: metade do valor das tabelas da região em novembro, com a mesma exceção acima do penúltimo escalão. Na Madeira, o `RET_M` não muda.
 2. Açores e Madeira, retenção: quando sair um despacho novo para uma região, substituir `RET_A` ou `RET_M` e os dados do despacho em `REG`. Se as tabelas do continente mudarem primeiro, a página mostra um aviso na vista das regiões até isto ser feito.
 3. Madeira, escalões: se a Região mudar as taxas, atualizar `TAXAS_M`.
-4. Em janeiro de cada ano: novos despachos de retenção das três regiões, novos escalões, IAS (`IAS`) e mínimo de existência (`MIN_EXIST`).
+4. Pensões: a parcela por dependente (`DEP_PENSAO`, no `tabelas-irs.js`) não vem no `data/irs.json` e atualiza-se à mão, também no continente. No `pensao-liquida.js`, passar `ANO_REG` para o ano novo quando as tabelas dos Açores ou da Madeira mudarem.
+5. Em janeiro de cada ano: novos despachos de retenção das três regiões, novos escalões, IAS (`IAS`) e mínimo de existência (`MIN_EXIST`).
 
 ## Notas sobre os valores oficiais
 
