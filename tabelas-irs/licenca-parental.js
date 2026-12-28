@@ -139,7 +139,7 @@
     el('lp-r-frase').textContent = frase;
 
     var alerta = '';
-    if (r.novo) alerta += '<div class="lfk-alert" style="margin-top:1rem">As regras novas foram aprovadas pelo Parlamento a 16 de outubro de 2026, para licenças que comecem a partir de 1 de janeiro de 2027. Ainda faltam a promulgação e a publicação em Diário da República.</div>';
+    if (r.novo) alerta += '<div class="lfk-alert" style="margin-top:1rem">As regras novas foram aprovadas pelo Parlamento a 16 de outubro de 2026, para licenças que comecem a partir de 1 de janeiro de 2027. O Presidente da República promulgou a lei a 21 de dezembro de 2026.</div>';
     else if (o.parto >= D2027) alerta += '<div class="lfk-alert is-warn" style="margin-top:1rem">O parto é em 2027, mas a licença começa em 2026 por causa dos dias antes do parto. Ficas com as regras atuais até ao fim. Se a licença começar a 1 de janeiro de 2027 ou depois, passam a aplicar-se as regras novas, com mais 30 dias pagos a 100%.</div>';
     else if (r.inicio >= Date.UTC(2026, 9, 1)) alerta += '<div class="lfk-alert" style="margin-top:1rem">Licenças que começam até 31 de dezembro de 2026 ficam com as regras atuais até ao fim, mesmo que continuem em 2027. A lei nova não tem regra de transição.</div>';
     if ((o.mae > 0 && o.mae / 30 * 0.8 < MIN_DIA) || (o.pai > 0 && o.pai / 30 * 0.8 < MIN_DIA)) alerta += '<div class="lfk-alert" style="margin-top:1rem">O subsídio não pode ser inferior a ' + f(MIN_DIA) + ' por dia (80% de 1/30 do IAS de 2026), por isso nalgumas opções aplicámos esse mínimo.</div>';
