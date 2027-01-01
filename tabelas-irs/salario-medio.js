@@ -102,6 +102,7 @@
     var oc = '<option value="">Não comparar</option>' + conc.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc(x[0]) + '</option>'; }).join('');
     var oi = '<option value="">Não comparar</option>' + q.idade.map(function (x, i) { return '<option value="' + i + '">' + esc(x.grupo) + '</option>'; }).join('');
     var oh = '<option value="">Não comparar</option>' + q.habilitacoes.map(function (x, i) { return '<option value="' + i + '">' + esc(habil(x[0])) + '</option>'; }).join('');
+    var op = '<option value="">Não comparar</option>' + q.profissoes.map(function (x, i) { return '<option value="' + i + '">' + esc(PROFISSOES[i] || x[0]) + '</option>'; }).join('');
     var t = D.trimestre, d = D.distribuicao;
     function stat(l, v, sub) { return '<div class="lfk-stat"><div class="lfk-stat-l">' + l + '</div><div class="lfk-stat-v">' + v + '</div><div class="lfk-stat-s">' + sub + '</div></div>'; }
     return '' +
@@ -127,8 +128,16 @@
       '<select class="lfk-input" id="sal-concelho" name="concelho">' + oc + '</select></div>' +
       '<div class="lfk-field"><label class="lfk-label" for="sal-idade">Idade (opcional)</label>' +
       '<select class="lfk-input" id="sal-idade" name="idade">' + oi + '</select></div>' +
+      '<div class="lfk-field"><span class="lfk-label" id="sal-sexo-l">Sexo (opcional)</span>' +
+      '<div class="lfk-radios" role="radiogroup" aria-labelledby="sal-sexo-l">' +
+      '<label class="lfk-radio"><input type="radio" name="sal-sexo" value="" checked> <span>Não comparar</span></label>' +
+      '<label class="lfk-radio"><input type="radio" name="sal-sexo" value="m"> <span>Mulher</span></label>' +
+      '<label class="lfk-radio"><input type="radio" name="sal-sexo" value="h"> <span>Homem</span></label>' +
+      '</div></div>' +
       '<div class="lfk-field"><label class="lfk-label" for="sal-habil">Habilitações (opcional)</label>' +
       '<select class="lfk-input" id="sal-habil" name="habil">' + oh + '</select></div>' +
+      '<div class="lfk-field"><label class="lfk-label" for="sal-prof">Profissão (opcional)' + ajuda('Os nove grandes grupos da Classificação Portuguesa das Profissões. Escolhe o que mais se aproxima do teu trabalho.') + '</label>' +
+      '<select class="lfk-input" id="sal-prof" name="prof">' + op + '</select></div>' +
       '<button type="button" class="lfk-btn is-block" id="sal-calcular">Calcular</button>' +
       '</form></div></div>' +
       '<div class="lfk-calc-results" id="sal-area">' +
@@ -176,13 +185,21 @@
       var co = q.concelhos.filter(function (z) { return z[0] === vc; })[0];
       if (co) { extra += linha('Salário médio no teu concelho (' + esc(co[0]) + ')', e0(co[1])); partes.push((b >= co[1] ? 'acima' : 'abaixo') + ' da média do teu concelho (' + e0(co[1]) + ')'); }
     }
-    if (vi !== '') {
-      var id = q.idade[parseInt(vi, 10)];
-      if (id) { extra += linha('Salário médio dos ' + esc(id.grupo), e0(id.hm)); partes.push((b >= id.hm ? 'acima' : 'abaixo') + ' da média dos ' + esc(id.grupo) + ' (' + e0(id.hm) + ')'); }
+    /* Idade e sexo: com os dois, compara com a media desse sexo nesse grupo de idade */
+    var sx = document.querySelector('input[name="sal-sexo"]:checked'), vs = sx ? sx.value : '', quem = vs === 'm' ? 'das mulheres' : vs === 'h' ? 'dos homens' : '';
+    var id = vi !== '' ? q.idade[parseInt(vi, 10)] : null;
+    if (id || (vs && q.sexo[vs])) {
+      var vm = id ? id[vs || 'hm'] : q.sexo[vs], alvo = (quem ? quem + (id ? ' ' : '') : '') + (id ? 'dos ' + esc(id.grupo) : '');
+      if (vm) { extra += linha('Salário médio ' + alvo, e0(vm)); partes.push((b >= vm ? 'acima' : 'abaixo') + ' da média ' + alvo + ' (' + e0(vm) + ')'); }
     }
     if (vh !== '') {
       var ha = q.habilitacoes[parseInt(vh, 10)];
       if (ha) { extra += linha('Média de quem tem ' + esc(min(habil(ha[0]))), e0(ha[1])); partes.push((b >= ha[1] ? 'acima' : 'abaixo') + ' da média de quem tem ' + esc(min(habil(ha[0]))) + ' (' + e0(ha[1]) + ')'); }
+    }
+    var vp = el('sal-prof') ? el('sal-prof').value : '';
+    if (vp !== '') {
+      var pr = q.profissoes[parseInt(vp, 10)];
+      if (pr) { extra += linha('Média do teu grupo profissional (' + esc(min(String(PROFISSOES[parseInt(vp, 10)] || pr[0]).replace(/ \(.*\)$/, ''))) + ')', e0(pr[1])); partes.push((b >= pr[1] ? 'acima' : 'abaixo') + ' da média do teu grupo profissional (' + e0(pr[1]) + ')'); }
     }
     el('sal-r-extra').innerHTML = extra;
 
@@ -449,14 +466,43 @@
     });
   }
 
+  /* Os dados lidos so servem se trouxerem o essencial: evita montar a pagina com uma resposta partida. */
+  function valido(d) {
+    return !!(d && d.trimestre && d.trimestre.total > 0 && d.trimestre.regular > 0 && d.anual && d.anual.serie && d.quadros && d.quadros.concelhos && d.quadros.concelhos.length > 300 &&
+      d.distribuicao && d.distribuicao.decis && d.distribuicao.decis.length === 9 && d.europa && d.europa.salario_minimo && d.ipc);
+  }
+
+  /* De onde vem o data/salarios.json, por ordem:
+     1. window.__lfSalDados, se a pagina o definir;
+     2. o GitHub Pages do repositorio, quando o script vem do jsDelivr. No jsDelivr o script esta preso a um commit e os
+        dados desse commit nunca mudam. No GitHub Pages esta sempre a ultima versao gravada pelo atualizar_salarios.py;
+     3. a copia ao lado do script (no jsDelivr, a do commit fixo), que fica de reserva se a leitura anterior falhar. */
+  function origens() {
+    var sc = document.querySelector('script[src*="salario-medio.js"]'), src = sc ? sc.src : '', lista = [];
+    var m = /^https:\/\/cdn\.jsdelivr\.net\/gh\/([\w.-]+)\/([\w.-]+)@[^\/]+\/(.*)salario-medio\.js/.exec(src);
+    if (window.__lfSalDados) lista.push(String(window.__lfSalDados));
+    if (m) lista.push('https://' + m[1].toLowerCase() + '.github.io/' + m[2] + '/' + m[3] + 'data/salarios.json');
+    if (src) lista.push(src.replace(/salario-medio\.js.*$/, 'data/salarios.json'));
+    return lista.filter(function (u, i) { return u && lista.indexOf(u) === i; });
+  }
+
   function carregar() {
-    var sc = document.querySelector('script[src*="salario-medio.js"]'), url = window.__lfSalDados;
-    if (!url && sc) url = sc.src.replace(/salario-medio\.js.*$/, 'data/salarios.json');
-    if (!url || !window.fetch) { falha(); return; }
-    var sep = url.indexOf('?') < 0 ? '?' : '&';
-    fetch(/cdn\.jsdelivr\.net/.test(url) ? url : url + sep + 'd=' + new Date().toISOString().slice(0, 10))
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(montar).catch(function (e) { if (window.console) console.error(e); falha(); });
+    var lista = origens(), dia = new Date().toISOString().slice(0, 10);
+    if (!lista.length || !window.fetch) { falha(); return; }
+    (function ler(i) {
+      var url = lista[i];
+      /* O parametro do dia evita ficar com a copia de ontem em cache. No jsDelivr o ficheiro de um commit nunca muda. */
+      fetch(/cdn\.jsdelivr\.net/.test(url) ? url : url + (url.indexOf('?') < 0 ? '?' : '&') + 'd=' + dia)
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) { if (!valido(d)) throw new Error('dados incompletos'); return d; })
+        .then(function (d) {
+          window.__lfSal.origem = url;
+          try { montar(d); } catch (e) { if (window.console) console.error(e); }
+        }, function (e) {
+          if (window.console) console.error(e);
+          if (i + 1 < lista.length) ler(i + 1); else falha();
+        });
+    })(0);
   }
 
   var espera = 0;

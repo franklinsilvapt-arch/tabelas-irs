@@ -13,8 +13,12 @@ Fontes oficiais:
 4. Eurostat: salário mínimo mensal (earn_mw_cur) e salário médio anual a tempo completo (nama_10_fte).
 5. INE, taxa de variação média anual do IPC (a partir do repositório lf-ipc-data, que a lê do BPstat).
 
+Os dados dos Quadros de Pessoal vêm de duas publicações com datas diferentes: o INE atualiza os concelhos
+por volta de março e a DGCP publica a série com a mediana e os decis em maio. Para a página nunca
+misturar anos, as duas leituras usam o ano mais recente que já existe nas duas fontes.
+
 Se uma leitura falhar ou os valores não passarem as verificações, ficam os dados anteriores e o
-workflow termina com erro, para o GitHub avisar por email.
+workflow termina com erro e abre um aviso (issue) no repositório.
 
 Dependência: openpyxl (pip install openpyxl), para ler o Excel da DGCP.
 """
@@ -26,7 +30,8 @@ OUT = os.path.join(RAIZ, "data", "salarios.json")
 UA = {"User-Agent": "Mozilla/5.0 (compatible; LF-salarios/1.0; +https://www.literaciafinanceira.pt)"}
 INE = "https://www.ine.pt/ine/json_indicador/"
 DGCP = "https://www.dgcp.mtsss.gov.pt/documents/10182/10928/"
-DGCP_ATUAL = "seriesqp_2014_2024.xlsx"
+DGCP_PRIMEIRO_ANO = 2024  # edição seriesqp_2014_2024.xlsx, a primeira usada por esta página
+DGCP_ESPERA_DIAS = 150  # a DGCP costuma publicar a série menos de dois meses depois de o INE atualizar os concelhos
 EUROSTAT = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"
 IPC = "https://raw.githubusercontent.com/franklinsilvapt-arch/lf-ipc-data/main/data/ipc-anual.json"
 UE27 = ["BE", "BG", "CZ", "DK", "DE", "EE", "IE", "EL", "ES", "FR", "HR", "IT", "CY", "LV", "LT", "LU", "HU", "MT",
@@ -155,9 +160,22 @@ def ler_anual():
     return {"ano": int(ano), "ine_atualizado": meta["atualizado"], "serie": serie, "setores": lista}
 
 
-def ler_quadros_ine():
+def ano_quadros_ine():
+    """Ano mais recente dos Quadros de Pessoal no INE e data em que o indicador foi atualizado."""
     meta = ine_meta("0012656")
-    cod, ano = meta["periodos"][-1]
+    return int(meta["periodos"][-1][1]), meta["atualizado"]
+
+
+def ler_quadros_ine(ano=None):
+    """Lê os Quadros de Pessoal no INE. Com `ano`, lê esse ano em vez do mais recente."""
+    meta = ine_meta("0012656")
+    cod, rotulo_ano = meta["periodos"][-1]
+    if ano is not None:
+        do_ano = [p for p in meta["periodos"] if str(p[1]).strip() == str(ano)]
+        if not do_ano:
+            raise RuntimeError("O INE não tem os Quadros de Pessoal de %s" % ano)
+        cod, rotulo_ano = do_ano[0]
+    ano = rotulo_ano
     _, geo = ine_dados("0012656", Dim1=cod)
     concelhos, pt, cont = [], None, None
     for r in geo:
@@ -193,17 +211,23 @@ def ler_quadros_ine():
 
 
 # ---------- DGCP/MTSSS: séries cronológicas dos Quadros de Pessoal ----------
-def abrir_dgcp(ano_atual):
-    """Procura primeiro a edição do ano seguinte (o nome do ficheiro segue o padrão seriesqp_AAAA_AAAA.xlsx)."""
+def abrir_dgcp(ano_max):
+    """Abre a edição mais recente da série, até ao ano `ano_max`.
+
+    O nome do ficheiro segue o padrão seriesqp_AAAA_AAAA.xlsx e cada edição cobre onze anos
+    (2013_2023, 2014_2024, 2015_2025...). Por segurança tenta também séries um ano mais longas ou mais curtas."""
     import openpyxl
-    candidatos = ["seriesqp_%d_%d.xlsx" % (a, ano_atual + 1) for a in (2014, 2015)] + [DGCP_ATUAL]
+    candidatos = []
+    for fim in range(ano_max, DGCP_PRIMEIRO_ANO - 1, -1):
+        for inicio in (fim - 10, fim - 11, fim - 9):
+            candidatos.append("seriesqp_%d_%d.xlsx" % (inicio, fim))
     for nome in candidatos:
         try:
             bruto = get(DGCP + nome, tentativas=2, espera=5)
             if bruto[:2] != b"PK":
                 continue
             return nome, openpyxl.load_workbook(io.BytesIO(bruto), read_only=True, data_only=True)
-        except Exception as e:  # o ficheiro do ano seguinte ainda não existe
+        except Exception as e:  # a edição desse ano ainda não existe
             print("DGCP: %s não disponível (%s)" % (nome, e))
     raise RuntimeError("Ficheiro da DGCP não encontrado")
 
@@ -226,8 +250,8 @@ def rotulo(l):
     return str(l[0]).strip() if l and l[0] is not None else ""
 
 
-def ler_dgcp(ano_atual):
-    nome, wb = abrir_dgcp(ano_atual)
+def ler_dgcp(ano_max):
+    nome, wb = abrir_dgcp(ano_max)
     q33 = folha(wb, "q33")
     col, ano = ultima_coluna(q33)
     out = {"ano": ano, "ficheiro": nome, "url": DGCP + nome}
@@ -359,31 +383,53 @@ def main():
     if os.path.exists(OUT):
         with open(OUT, encoding="utf-8") as f:
             anterior = json.load(f)
-    quadros = ler_quadros_ine()
+    # Quadros de Pessoal: o ano mais recente que existe no INE e na DGCP ao mesmo tempo
+    ano_ine, ine_data = ano_quadros_ine()
+    distribuicao = ler_dgcp(ano_ine)
+    ano = min(ano_ine, distribuicao["ano"])
+    if distribuicao["ano"] != ano:
+        raise RuntimeError("A DGCP devolveu %s e o INE só tem %s" % (distribuicao["ano"], ano_ine))
+    quadros = ler_quadros_ine(ano)
+    assert quadros["ano"] == distribuicao["ano"], (quadros["ano"], distribuicao["ano"])
     novo = {
         "trimestre": ler_trimestre(quadros["ano"]),
         "anual": ler_anual(),
         "quadros": quadros,
-        "distribuicao": ler_dgcp(quadros["ano"]),
+        "distribuicao": distribuicao,
         "europa": ler_eurostat(),
         "ipc": ler_ipc(),
     }
-    # A média do Continente tem de bater certo entre o INE e a DGCP quando o ano é o mesmo
-    if novo["distribuicao"]["ano"] == quadros["ano"] and quadros.get("media_continente"):
-        assert abs(novo["distribuicao"]["media_continente"] - quadros["media_continente"]) < 1, "Média do Continente diferente no INE e na DGCP"
+    # A média do Continente tem de bater certo entre o INE e a DGCP
+    if quadros.get("media_continente"):
+        assert abs(distribuicao["media_continente"] - quadros["media_continente"]) < 1, "Média do Continente diferente no INE e na DGCP"
+    # A página só fica sem uma tabela quando o Eurostat falha: nesse caso mantém a tabela anterior
+    if "salario_anual" not in novo["europa"] and anterior.get("europa", {}).get("salario_anual"):
+        novo["europa"]["salario_anual"] = anterior["europa"]["salario_anual"]
+    # Nunca andar para trás: um período mais antigo do que o já gravado é sinal de leitura errada
+    if anterior:
+        assert quadros["ano"] >= anterior["quadros"]["ano"], "Quadros de Pessoal mais antigos do que os gravados"
+        assert novo["anual"]["ano"] >= anterior["anual"]["ano"], "Ano do INE mais antigo do que o gravado"
+        assert (novo["trimestre"]["ano"], novo["trimestre"]["trimestre"]) >= (anterior["trimestre"]["ano"], anterior["trimestre"]["trimestre"]), "Trimestre mais antigo do que o gravado"
+        assert novo["europa"]["salario_minimo"]["periodo"] >= anterior["europa"]["salario_minimo"]["periodo"], "Salário mínimo do Eurostat mais antigo do que o gravado"
     # Salto improvável face aos dados anteriores: mais vale falhar e ver à mão
     if anterior.get("trimestre", {}).get("regular"):
         assert abs(novo["trimestre"]["regular"] / anterior["trimestre"]["regular"] - 1) < 0.15, "Variação improvável na remuneração regular"
     if {k: v for k, v in anterior.items() if k != "verificado"} == novo:
         print("Sem alterações.")
-        return
-    novo["verificado"] = date.today().isoformat()
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w", encoding="utf-8") as f:
-        json.dump(novo, f, ensure_ascii=False, separators=(",", ":"))
-        f.write("\n")
-    print("Gravado %s: %s, %s€ (regular %s€); Quadros de Pessoal %s; decis %s" % (
-        OUT, novo["trimestre"]["trimestre"], novo["trimestre"]["total"], novo["trimestre"]["regular"], quadros["ano"], novo["distribuicao"]["ano"]))
+    else:
+        novo["verificado"] = date.today().isoformat()
+        os.makedirs(os.path.dirname(OUT), exist_ok=True)
+        with open(OUT, "w", encoding="utf-8") as f:
+            json.dump(novo, f, ensure_ascii=False, separators=(",", ":"))
+            f.write("\n")
+        print("Gravado %s: %s, %s€ (regular %s€); Quadros de Pessoal %s; decis %s" % (
+            OUT, novo["trimestre"]["trimestre"], novo["trimestre"]["total"], novo["trimestre"]["regular"], quadros["ano"], novo["distribuicao"]["ano"]))
+    # O INE já tem um ano novo dos Quadros de Pessoal e a série da DGCP ainda não apareceu
+    if ano_ine > quadros["ano"]:
+        dias = (date.today() - date.fromisoformat(ine_data[:10])).days if re.fullmatch(r"\d{4}-\d\d-\d\d.*", str(ine_data)) else 0
+        print("À espera da série da DGCP de %s (o INE já tem esse ano há %d dias). A página fica com %s." % (ano_ine, dias, quadros["ano"]))
+        if dias > DGCP_ESPERA_DIAS:
+            raise RuntimeError("A série da DGCP de %s não apareceu em %d dias: confirmar o nome do ficheiro em %s" % (ano_ine, dias, DGCP))
 
 
 if __name__ == "__main__":
