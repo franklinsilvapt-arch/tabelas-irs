@@ -97,7 +97,7 @@ def componentes(linhas, setor, extra=None):
     return out
 
 
-def ler_trimestre():
+def ler_trimestre(ano_quadros):
     meta = ine_meta("0011131")
     cod, rotulo = meta["periodos"][-1]
     _, linhas = ine_dados("0011131", Dim1=cod)
@@ -121,6 +121,13 @@ def ler_trimestre():
         for k in ("total", "regular", "base"):
             if a.get(k):
                 t["var_" + k] = round((t[k] / a[k] - 1) * 100, 1)
+    # Mesmo trimestre do ano dos Quadros de Pessoal: quanto subiram os salários desde os dados da distribuição
+    ref = [p for p in meta["periodos"] if p[1] == "%s de %d" % (mes, ano_quadros)]
+    if ref and ano_quadros < int(ano):
+        _, l1 = ine_dados("0011131", Dim1=ref[0][0], Dim5="T")
+        r = componentes(l1, "T", "T")
+        r["trimestre"] = "%s de %d" % (TRIMESTRES.get(mes, mes), ano_quadros)
+        t["ref_quadros"] = r
     assert 1000 < t["base"] < t["regular"] < t["total"] < 5000, t
     assert len(t["dimensao"]) >= 6, t["dimensao"]
     return t
@@ -354,7 +361,7 @@ def main():
             anterior = json.load(f)
     quadros = ler_quadros_ine()
     novo = {
-        "trimestre": ler_trimestre(),
+        "trimestre": ler_trimestre(quadros["ano"]),
         "anual": ler_anual(),
         "quadros": quadros,
         "distribuicao": ler_dgcp(quadros["ano"]),
