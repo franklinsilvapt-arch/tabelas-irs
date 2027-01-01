@@ -139,7 +139,7 @@
       '<div class="lfk-kv"><span id="sal-r-med-l">Diferença para o salário mediano</span><span id="sal-r-med">0€</span></div>' +
       '<div class="lfk-kv"><span id="sal-r-avg-l">Diferença para o salário médio</span><span id="sal-r-avg">0€</span></div>' +
       '<div id="sal-r-extra"></div>' +
-      '<div class="lfk-kv" id="sal-r-liq-w"><span>Salário líquido estimado' + ajuda('Para uma pessoa não casada e sem dependentes, no continente: menos 11% de Segurança Social e a retenção de IRS das tabelas em vigor. O subsídio de refeição conta aqui como salário, por isso o teu líquido real pode ser um pouco mais alto.') + '</span><span id="sal-r-liq">0,00€</span></div>' +
+      '<div class="lfk-kv" id="sal-r-liq-w"><span>Salário líquido estimado' + ajuda('Para uma pessoa não casada e sem dependentes, no continente: menos 11% de Segurança Social e a retenção de IRS das tabelas em vigor. O subsídio de refeição conta aqui como salário, por isso o teu líquido real pode ser um pouco mais alto. Se recebes duodécimos, o valor já inclui a parte dos subsídios paga em cada mês.') + '</span><span id="sal-r-liq">0,00€</span></div>' +
       '<p class="lfk-summary" style="margin-top:1.5rem" id="sal-r-frase"></p>' +
       '<div class="lfk-alert" style="margin-top:1rem" id="sal-r-nota"></div>' +
       '</div></div>' +
@@ -186,7 +186,9 @@
     }
     el('sal-r-extra').innerHTML = extra;
 
+    /* Com duodecimos, a parte dos subsidios paga em cada mes tem retencao autonoma, a mesma taxa do salario (artigo 99.o-C, n.os 5 e 6, do CIRS) */
     var liq = liquido(b);
+    if (liq !== null) liq = c(liq * (1 + k / 6));
     el('sal-r-liq-w').hidden = liq === null;
     if (liq !== null) el('sal-r-liq').textContent = e2(liq);
 
@@ -360,8 +362,8 @@
     LFK.table(el('sal-t-setor'), { head: ['Setor', 'Salário médio'], num: [false, true], limit: 10,
       rows: an.setores.map(function (s) { return [SETORES[s.cod] || esc(s.nome), e0(s.total)]; }) });
 
-    LFK.table(el('sal-t-concelho'), { head: ['Concelho', 'Salário médio', 'Posição'], num: [false, true, true], limit: 10,
-      rows: q.concelhos.map(function (x, i) { return [esc(x[0]), e0(x[1]), (i + 1) + '.º']; }) });
+    LFK.table(el('sal-t-concelho'), { head: ['Concelho', 'Salário médio'], num: [false, true], limit: 10,
+      rows: q.concelhos.map(function (x, i) { return [(i + 1) + '.º ' + esc(x[0]), e0(x[1])]; }) });
     el('sal-ver-concelho').addEventListener('change', function () {
       var v = this.value, i = -1;
       q.concelhos.forEach(function (x, j) { if (x[0] === v) i = j; });
