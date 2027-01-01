@@ -1,7 +1,8 @@
 /* Calculadora da Prestacao Social Unica (PSU) - literaciafinanceira.pt
    Usa o LF kit (pedrofintech/lf-site-assets, kit/). Monta-se em #lf-psu (embed dentro do artigo).
    Regras: Decreto-Lei n.o 166/2026, de 13 de agosto (efeitos a 31/12/2026).
-   - Valor de referencia (VRP) = 50% do IAS (art. 7.o). IAS 2026 = 537,13€ -> 268,57€.
+   - Valor de referencia (VRP) = 50% do IAS (art. 7.o). 2027: IAS de 555,39€ (Portaria n.o 620-E/2026/1) e VRP de 277,70€
+     (Portaria n.o 620-D/2026/1, art. 2.o).
    - Adultos equivalentes (art. 24.o): 1 pelo titular, 0,7 por cada outro adulto, 0,5 por cada menor.
      PSU base = VRP x AE.
    - Rendimentos (art. 10.o a 17.o), por mes: trabalho liquido (apos contribuicoes e retencao de IRS) com
@@ -18,9 +19,9 @@
   if (window.__lfPsuInit) return;
   window.__lfPsuInit = true;
 
-  var IAS = 537.13;
-  var VRP = 268.57;
-  var TAXA_JUROS = 0.04225; /* Euribor 12m (3,225% a 28/10/2026) + 1 p.p.; a oficial e a do fim de dezembro */
+  var IAS = 555.39;
+  var VRP = 277.70;
+  var TAXA_JUROS = 0.04373; /* 2027: Euribor 12m de 29/12/2026 (3,373%, antepenultimo dia util de dezembro, art. 13.o n.o 3) + 1 p.p. */
 
   function el(id) { return document.getElementById(id); }
   function radio(name) { var r = document.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : ''; }
@@ -52,9 +53,9 @@
       '</div></div>' +
       num('psu-pens', 'Pensões por mês', 'Pensões de todas as pessoas da casa, de Portugal ou do estrangeiro, incluindo pensões de alimentos. Contamos 14 pagamentos por ano.', '0') +
       num('psu-outros', 'Outros rendimentos por mês', 'Outras prestações sociais que recebam de forma continuada, apoios à renda e rendas de imóveis. O abono de família e as prestações por deficiência ou dependência não contam.', '0') +
-      num('psu-poup', 'Poupanças e investimentos', 'Depósitos, certificados de aforro, ações, fundos e outras aplicações de todas as pessoas da casa. Acima de 60 vezes o IAS (32.227,80€) não há direito à PSU.', '0') +
+      num('psu-poup', 'Poupanças e investimentos', 'Depósitos, certificados de aforro, ações, fundos e outras aplicações de todas as pessoas da casa. Acima de 60 vezes o IAS (33.323,40€) não há direito à PSU.', '0') +
       num('psu-imo', 'Valor patrimonial de outros imóveis', 'O valor patrimonial tributário de casas e terrenos que não sejam a casa onde vives. Conta 5% por ano como rendimento. Se as rendas que recebes forem mais altas, põe as rendas em outros rendimentos e deixa este campo a 0.', '0') +
-      num('psu-moveis', 'Carros e outros bens registados', 'Valor de carros, motas e barcos. Acima de 60 vezes o IAS (32.227,80€) não há direito à PSU.', '0') +
+      num('psu-moveis', 'Carros e outros bens registados', 'Valor de carros, motas e barcos. Acima de 60 vezes o IAS (33.323,40€) não há direito à PSU.', '0') +
       '<div class="lfk-field"><span class="lfk-label">Situação especial' + ajuda('Desemprego: alguém da casa ficou sem trabalho sem ser por vontade própria e não tem subsídio de desemprego, por não ter descontos suficientes ou por já o ter esgotado. Parentalidade: alguém está de licença parental sem subsídio, por não ter descontos suficientes.') + '</span>' +
       '<div class="lfk-radios">' +
       '<label class="lfk-radio"><input type="radio" name="psu-maj" value="nenhuma" checked> <span>Nenhuma</span></label>' +
@@ -134,8 +135,8 @@
     else frase = 'Tens direito a cerca de ' + f(r.psu) + ' por mês. É o montante base da tua casa' + (r.W ? ' mais o incentivo ao trabalho' : '') + (r.R ? ', menos os rendimentos' : '') + (r.maj ? ', com a majoração somada no fim.' : '.');
     el('psu-r-frase').textContent = frase;
 
-    var alerta = '<div class="lfk-alert is-warn" style="margin-top:1rem">Valores com o IAS de 2026 (537,13€). A PSU começa a 31 de dezembro de 2026 e, em 2027, os valores sobem com o novo IAS, publicado no fim de dezembro.</div>';
-    if (r.cap && !r.patrimonio && !r.moveis) alerta += '<div class="lfk-alert" style="margin-top:1rem">Como as poupanças passam 15 vezes o IAS (' + f(c(15 * IAS)) + '), contamos juros de 4,2% ao ano, mesmo que recebas menos. É a Euribor a 12 meses de hoje mais 1 ponto. A taxa oficial é a do fim de dezembro, com um mínimo de 3%.</div>';
+    var alerta = '';
+    if (r.cap && !r.patrimonio && !r.moveis) alerta += '<div class="lfk-alert" style="margin-top:1rem">Como as poupanças passam 15 vezes o IAS (' + f(c(15 * IAS)) + '), contamos juros de 4,37% ao ano, mesmo que recebas menos. É a taxa que a lei fixa para 2027: a Euribor a 12 meses de 29 de dezembro de 2026 mais 1 ponto.</div>';
     if (r.direito && !r.minimo && r.W + r.P + r.O + r.cap + r.imo < r.base) {
       if (o.maj === 'desemprego' && !r.maj) alerta += '<div class="lfk-alert" style="margin-top:1rem">A majoração por desemprego não se aplica porque a PSU já chega a 80% do IAS (' + f(c(0.8 * IAS)) + ').</div>';
       if (o.maj === 'desemprego' && r.maj) alerta += '<div class="lfk-alert" style="margin-top:1rem">A majoração por desemprego só é paga nos primeiros 6 meses. Depois, a PSU volta a ' + f(r.global) + ' por mês.</div>';
@@ -150,7 +151,7 @@
     passos += kv('Rendimentos da casa', '-' + f(r.R));
     if (r.maj) passos += kv('Majoração', '+' + f(r.maj));
     passos += kv('PSU', f(r.psu));
-    var nota = 'O montante base é 268,57€ (metade do IAS) vezes os adultos equivalentes: 1 por ti, 0,7 por cada outro adulto e 0,5 por cada menor.';
+    var nota = 'O montante base é o <a href="https://files.diariodarepublica.pt/1s/2026/12/25203/0003000031.pdf" target="_blank" rel="noopener">valor de referência de 2027</a> (277,70€, metade do IAS) vezes os adultos equivalentes: 1 por ti, 0,7 por cada outro adulto e 0,5 por cada menor.';
     if (r.W) nota += ' Com o incentivo ao trabalho, os primeiros ' + f(c(0.2 * IAS)) + ' de salário não reduzem a PSU e o resto só reduz metade.';
     el('psu-r-passos').innerHTML = passos + '<p class="lfk-table-note">' + nota + '</p>';
   }

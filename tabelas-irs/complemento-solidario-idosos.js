@@ -1,8 +1,8 @@
 /* Calculadora do Complemento Solidario para Idosos (CSI) - literaciafinanceira.pt
    Usa o LF kit (pedrofintech/lf-site-assets, kit/). Monta-se em #lf-csi (embed dentro do artigo).
    Regras (DL 232/2005 e Decreto Regulamentar 3/2006, versoes consolidadas):
-   - Valor de referencia (VR) anual: 8.040€ em 2026 (Portaria n.o 480-D/2025/1). 2027: 8.640€ (720€ x 12),
-     anunciado pelo Governo para o OE 2027, ainda nao publicado.
+   - Valor de referencia (VR) anual: 8.640€ em 2027 (720€ x 12, Portaria n.o 620-B/2026/1, efeitos a 1/1/2027)
+     e 8.040€ em 2026 (Portaria n.o 480-D/2025/1).
    - Casal: VR do casal = 1,75 x VR (DR 3/2006, art. 8.o n.o 2).
    - Recursos: rendimentos do ano anterior do requerente e do conjuge (os dos filhos deixaram de contar em 6/2024).
      Pensoes, trabalho, rendas, outras prestacoes, transferencias e 5% do patrimonio mobiliario e de imoveis
@@ -34,7 +34,7 @@
       '<div class="lfk-calc-title">Calculadora do complemento solidário para idosos</div>' +
       '<form class="lfk-stack" id="csi-form" onsubmit="return false">' +
       '<div class="lfk-field"><label class="lfk-label" for="csi-ano">Valores de</label>' +
-      '<select class="lfk-input" id="csi-ano"><option value="2026" selected>2026 (670€ por mês)</option><option value="2027">2027 (720€ por mês, proposta)</option></select></div>' +
+      '<select class="lfk-input" id="csi-ano"><option value="2027" selected>2027 (720€ por mês)</option><option value="2026">2026 (670€ por mês)</option></select></div>' +
       '<div class="lfk-field"><span class="lfk-label">Com quem vives' + ajuda('Conta o cônjuge ou a pessoa com quem vives em união de facto há mais de 2 anos. Os rendimentos dos filhos não contam desde junho de 2024.') + '</span>' +
       '<div class="lfk-radios">' +
       '<label class="lfk-radio"><input type="radio" name="csi-agr" value="so" checked> <span>Sozinho ou com outros familiares</span></label>' +
@@ -76,7 +76,7 @@
 
   /* Exposto para testes. o: { ano, casal, ambos, p1, p2, outros, poup, imo } (pensoes por mes, resto por ano) */
   function simular(o) {
-    var VR = VR_ANO[o.ano] || VR_ANO[2026], VRc = c(1.75 * VR);
+    var VR = VR_ANO[o.ano] || VR_ANO[2027], VRc = c(1.75 * VR);
     var comum = (o.outros || 0) + 0.05 * (o.poup || 0) + 0.05 * (o.imo || 0);
     var r = { VR: VR, VRc: VRc, casal: !!o.casal };
     if (!o.casal) {
@@ -141,7 +141,6 @@
 
     var alerta = '';
     if (temDireito) alerta += '<div class="lfk-alert" style="margin-top:1rem">Quem recebe o complemento tem também medicamentos comparticipados gratuitos e apoio para óculos e próteses dentárias. É preciso ter a idade normal de reforma (' + (+el('csi-ano').value === 2027 ? '66 anos e 11 meses em 2027' : '66 anos e 9 meses em 2026') + ') e viver em Portugal há pelo menos 6 anos.</div>';
-    if (o.ano === 2027) alerta += '<div class="lfk-alert is-warn" style="margin-top:1rem">O valor de 2027 (720€ por mês) foi anunciado pelo Governo para o Orçamento do Estado de 2027 e ainda pode mudar até ser publicado.</div>';
     if (r.modo === 'ambos-1' || r.modo === 'ambos-2') alerta += '<div class="lfk-alert" style="margin-top:1rem">Um de vocês tem rendimentos acima de ' + f(r.VR) + ' por ano e não pode pedir. Só o outro recebe o complemento.</div>';
     el('csi-r-alerta').innerHTML = alerta;
 
@@ -154,7 +153,8 @@
     passos += kv('Total de rendimentos', f(r.total));
     passos += kv(r.casal ? 'Limite por pessoa' : 'Limite', f(r.VR));
     if (r.casal) passos += kv('Limite do casal', f(r.VRc));
-    el('csi-r-passos').innerHTML = passos + (r.casal && comum ? '<p class="lfk-table-note">Os rendimentos comuns e o património do casal foram repartidos em partes iguais.</p>' : '');
+    el('csi-r-passos').innerHTML = passos + (r.casal && comum ? '<p class="lfk-table-note">Os rendimentos comuns e o património do casal foram repartidos em partes iguais.</p>' : '') +
+      (o.ano === 2027 ? '<p class="lfk-table-note">Limite de 2027 fixado na <a href="https://files.diariodarepublica.pt/1s/2026/12/25203/0002000020.pdf" target="_blank" rel="noopener">Portaria n.º 620-B/2026/1</a>.</p>' : '');
   }
 
   function montar() {
