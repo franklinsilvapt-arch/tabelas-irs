@@ -1,0 +1,41 @@
+name: Atualizar dados dos salários
+
+# Grava tabelas-irs/data/salarios.json, os dados da página /salario-medio-portugal:
+# INE (remuneração bruta mensal média e Quadros de Pessoal), DGCP/MTSSS (mediana e decis),
+# Eurostat (salário mínimo e salário médio anual) e IPC. Se uma fonte falhar ou os valores não
+# passarem as verificações, os dados ficam como estão e a Action termina com erro.
+
+on:
+  schedule:
+    # Segundas e quintas às 7h17 UTC. O INE publica o destaque trimestral a meio de fevereiro, maio, agosto e novembro.
+    - cron: '17 7 * * 1,4'
+  push:
+    paths:
+      - 'tabelas-irs/atualizar_salarios.py'
+      - '.github/workflows/atualizar-salarios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atualizar-salarios-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openpyxl
+      - run: python3 tabelas-irs/atualizar_salarios.py
+      - name: Commit e push se houver alterações
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tabelas-irs/data/salarios.json
+          git diff --cached --quiet || (git commit -m "Atualizar dados dos salários ($(date -u +%F))" && git push)
