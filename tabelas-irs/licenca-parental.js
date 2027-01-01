@@ -1,6 +1,6 @@
 /* Calculadora de licenca parental 2026 e 2027 - literaciafinanceira.pt
    Usa o LF kit (pedrofintech/lf-site-assets, kit/). Monta-se em #lf-lp (embed dentro do artigo).
-   Regras atuais (Codigo do Trabalho, art. 40.o, 41.o e 43.o; DL 91/2009; guia gov.pt atualizado a 4/9/2026):
+   Regras para licencas iniciadas ate 31/12/2026 (Codigo do Trabalho, art. 40.o, 41.o e 43.o; DL 91/2009; guia gov.pt atualizado a 4/9/2026):
    - 120 dias a 100% ou 150 dias a 80%, sem partilha.
    - Partilha (cada progenitor goza sozinho 30 dias seguidos ou 2 x 15, depois das 6 semanas da mae): +30 dias,
      ou seja 150 dias a 100% ou 180 dias a 83%. 180 dias a 90% se o pai gozar 60 dias seguidos ou 2 x 30
@@ -9,18 +9,19 @@
    - Pai: 28 dias obrigatorios (7 seguidos a seguir ao nascimento, o resto nas 6 semanas da mae) e 7 opcionais,
      sempre pagos a 100%.
    - Gemeos: +30 dias por cada gemeo alem do primeiro (art. 40.o n.o 6).
-   - Subsidio diario = remuneracao de referencia (R/180, 6 meses) x percentagem, minimo 80% de IAS/30 (14,32€ em 2026).
-   Regras para licencas que comecam a partir de 1/1/2027 (texto aprovado na votacao final global a 16/10/2026,
-   ainda sem publicacao em Diario da Republica): 150 dias a 100% com ou sem partilha; 180 dias a 100% com partilha
+   - Subsidio diario = remuneracao de referencia (R/180, 6 meses) x percentagem, minimo 80% de IAS/30 (14,32€ em 2026 e 14,81€ em 2027).
+   Regras para licencas que comecam a partir de 1/1/2027 (Lei n.o 71-C/2026, de 30/12): 150 dias a 100% com ou sem partilha; 180 dias a 100% com partilha
    ou a 83% sem partilha; 210 dias a 86% com partilha ou a 90% se o pai gozar 60 dias seguidos ou 2 x 30.
-   O pai passa a ter 14 dias seguidos a seguir ao nascimento (em vez de 7), dentro dos mesmos 28 obrigatorios.
-   Sem regra transitoria: licencas iniciadas ate 31/12/2026 ficam com as regras atuais. */
+   O pai passa a ter 14 dias seguidos a seguir ao nascimento (em vez de 7), dentro dos mesmos 28 obrigatorios,
+   e 14 dias opcionais em vez de 7 (art. 43.o).
+   Sem regra transitoria: licencas iniciadas ate 31/12/2026 ficam com as regras anteriores. */
 (function () {
   'use strict';
   if (window.__lfLpInit) return;
   window.__lfLpInit = true;
 
-  var IAS = 537.13, MIN_DIA = Math.round(0.8 * IAS / 30 * 100) / 100, DIA = 86400000;
+  var IAS = { 2026: 537.13, 2027: 555.39 }, DIA = 86400000; /* 2027: Portaria n.o 620-E/2026/1 */
+  function minDia(novo) { return Math.round(0.8 * IAS[novo ? 2027 : 2026] / 30 * 100) / 100; }
   var D2027 = Date.UTC(2027, 0, 1);
 
   var ATUAL = [
@@ -94,15 +95,15 @@
   function simular(o) {
     var inicio = o.parto - o.antes * DIA;
     var novo = inicio >= D2027;
-    var extra = 30 * (o.bebes - 1);
+    var extra = 30 * (o.bebes - 1), MIN_DIA = minDia(novo);
     function mensal(sal, p) { if (!(sal > 0)) return null; var dia = Math.max(c(sal / 30 * p), MIN_DIA); return c(dia * 30); }
     var opcoes = (novo ? NOVO : ATUAL).map(function (x) {
       var dias = x.dias + extra;
       return { nome: x.nome, cond: x.cond, dias: dias, p: x.p, fim: inicio + (dias - 1) * DIA, mae: mensal(o.mae, x.p), pai: mensal(o.pai, x.p) };
     });
     return {
-      novo: novo, inicio: inicio, fimMae: o.parto + 41 * DIA, paiSeguidos: novo ? 14 : 7, fimPai7: o.parto + ((novo ? 14 : 7) - 1) * DIA, fimPai28: o.parto + 41 * DIA,
-      opcoes: opcoes, paiCem: mensal(o.pai, 1), extra: extra
+      novo: novo, inicio: inicio, fimMae: o.parto + 41 * DIA, paiSeguidos: novo ? 14 : 7, paiOpc: novo ? 14 : 7, fimPai7: o.parto + ((novo ? 14 : 7) - 1) * DIA, fimPai28: o.parto + 41 * DIA,
+      opcoes: opcoes, paiCem: mensal(o.pai, 1), extra: extra, minDia: MIN_DIA
     };
   }
   window.__lfLpSimular = simular;
@@ -115,7 +116,7 @@
     var o = { parto: d(parto), antes: antes, bebes: +el('lp-bebes').value || 1, mae: LFK.num(el('lp-mae').value) || 0, pai: LFK.num(el('lp-pai').value) || 0 };
     var r = simular(o);
 
-    el('lp-r-regras').textContent = r.novo ? 'Novas (2027)' : 'Atuais';
+    el('lp-r-regras').textContent = r.novo ? 'As de 2027' : 'As de 2026';
     el('lp-r-inicio').textContent = dtxt(r.inicio);
     el('lp-r-mae').textContent = dtxt(r.fimMae);
     el('lp-r-pai7l').textContent = 'Pai: primeiros ' + r.paiSeguidos + ' dias até';
@@ -130,19 +131,19 @@
         '<td class="is-num" style="min-width:0">' + (x.pai === null ? '-' : eur(x.pai)) + '</td></tr>';
     });
     el('lp-r-tabela').innerHTML = linhas;
-    el('lp-r-nota').textContent = 'Valores arredondados ao euro, por mês de 30 dias, sem IRS nem descontos para a Segurança Social. Nos 28 dias obrigatórios e nos 7 opcionais, o pai recebe sempre 100%' + (r.paiCem !== null ? ' (' + eur(r.paiCem) + ' por mês)' : '') + '. Cada um recebe só nos dias em que está de licença.' + (r.extra ? ' Inclui mais ' + r.extra + ' dias por gémeos.' : '');
+    el('lp-r-nota').textContent = 'Valores arredondados ao euro, por mês de 30 dias, sem IRS nem descontos para a Segurança Social. Nos 28 dias obrigatórios e nos ' + r.paiOpc + ' opcionais, o pai recebe sempre 100%' + (r.paiCem !== null ? ' (' + eur(r.paiCem) + ' por mês)' : '') + '. Cada um recebe só nos dias em que está de licença.' + (r.extra ? ' Inclui mais ' + r.extra + ' dias por gémeos.' : '');
 
     var base = r.opcoes[0], melhor = r.opcoes[2];
     var frase = r.novo
-      ? 'Como a licença começa em ' + dtxt(r.inicio) + ', aplicam-se as regras novas: ' + base.dias + ' dias pagos a 100% sem partilha, ou ' + melhor.dias + ' dias a 100% se cada um ficar pelo menos 30 dias sozinho com o bebé.'
-      : 'Como a licença começa em ' + dtxt(r.inicio) + ', aplicam-se as regras atuais: ' + base.dias + ' dias pagos a 100% sem partilha, ou ' + melhor.dias + ' dias a 100% se cada um ficar pelo menos 30 dias sozinho com o bebé.';
+      ? 'Como a licença começa em ' + dtxt(r.inicio) + ', aplicam-se as regras de 2027: ' + base.dias + ' dias pagos a 100% sem partilha, ou ' + melhor.dias + ' dias a 100% se cada um ficar pelo menos 30 dias sozinho com o bebé.'
+      : 'Como a licença começa em ' + dtxt(r.inicio) + ', aplicam-se as regras de 2026: ' + base.dias + ' dias pagos a 100% sem partilha, ou ' + melhor.dias + ' dias a 100% se cada um ficar pelo menos 30 dias sozinho com o bebé.';
     el('lp-r-frase').textContent = frase;
 
     var alerta = '';
-    if (r.novo) alerta += '<div class="lfk-alert" style="margin-top:1rem">As regras novas foram aprovadas pelo Parlamento a 16 de outubro de 2026, para licenças que comecem a partir de 1 de janeiro de 2027. O Presidente da República promulgou a lei a 21 de dezembro de 2026.</div>';
-    else if (o.parto >= D2027) alerta += '<div class="lfk-alert is-warn" style="margin-top:1rem">O parto é em 2027, mas a licença começa em 2026 por causa dos dias antes do parto. Ficas com as regras atuais até ao fim. Se a licença começar a 1 de janeiro de 2027 ou depois, passam a aplicar-se as regras novas, com mais 30 dias pagos a 100%.</div>';
-    else if (r.inicio >= Date.UTC(2026, 9, 1)) alerta += '<div class="lfk-alert" style="margin-top:1rem">Licenças que começam até 31 de dezembro de 2026 ficam com as regras atuais até ao fim, mesmo que continuem em 2027. A lei nova não tem regra de transição.</div>';
-    if ((o.mae > 0 && o.mae / 30 * 0.8 < MIN_DIA) || (o.pai > 0 && o.pai / 30 * 0.8 < MIN_DIA)) alerta += '<div class="lfk-alert" style="margin-top:1rem">O subsídio não pode ser inferior a ' + f(MIN_DIA) + ' por dia (80% de 1/30 do IAS de 2026), por isso nalgumas opções aplicámos esse mínimo.</div>';
+    if (r.novo) alerta += '<div class="lfk-alert" style="margin-top:1rem">As regras de 2027 estão na <a href="https://diariodarepublica.pt/dr/detalhe/lei/71-c-2026-1208717979" target="_blank" rel="noopener">Lei n.º 71-C/2026</a> e aplicam-se às licenças que começam a partir de 1 de janeiro de 2027.</div>';
+    else if (o.parto >= D2027) alerta += '<div class="lfk-alert is-warn" style="margin-top:1rem">O parto é em 2027, mas a licença começou em 2026 por causa dos dias antes do parto. Ficas com as regras de 2026 até ao fim.</div>';
+    else if (r.inicio >= Date.UTC(2026, 9, 1)) alerta += '<div class="lfk-alert" style="margin-top:1rem">Licenças que começaram até 31 de dezembro de 2026 ficam com as regras de 2026 até ao fim, mesmo que continuem em 2027. A lei nova não tem regra de transição.</div>';
+    if ((o.mae > 0 && o.mae / 30 * 0.8 < r.minDia) || (o.pai > 0 && o.pai / 30 * 0.8 < r.minDia)) alerta += '<div class="lfk-alert" style="margin-top:1rem">O subsídio não pode ser inferior a ' + f(r.minDia) + ' por dia (80% de 1/30 do IAS de ' + (r.novo ? 2027 : 2026) + '), por isso nalgumas opções aplicámos esse mínimo.</div>';
     el('lp-r-alerta').innerHTML = alerta;
   }
 
