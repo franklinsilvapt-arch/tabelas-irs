@@ -457,8 +457,10 @@
   var espera = 0;
   function iniciar() {
     /* Espera pelo kit. O motor de IRS e opcional: sem ele, a pagina abre sem os valores liquidos. */
-    if (window.LFK && LFK.calc && (window.__lfIrsCalc || espera > 60)) carregar();
+    if (window.LFK && LFK.calc && (window.__lfIrsCalc || espera > 60)) { carregar(); limparMotor(); setTimeout(limparMotor, 2000); }
     else { espera++; setTimeout(iniciar, 50); }
   }
+  /* O motor de IRS desenha as tabelas de retencao no div escondido #lf-dp. Esta pagina so usa o calculo, por isso esse texto escondido sai do HTML. */
+  function limparMotor() { var dp = document.getElementById('lf-dp'); if (dp && dp.hidden && window.__lfIrsCalc) dp.innerHTML = ''; }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
