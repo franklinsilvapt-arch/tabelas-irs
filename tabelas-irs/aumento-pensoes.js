@@ -4,10 +4,10 @@
    - Lei n.o 53-B/2006, art. 6.o: escaloes em multiplos do IAS do ano da atualizacao. Com PIB entre 2% e 3%:
      ate 2 IAS = inflacao + 20% do PIB (minimo 0,5 p.p.), arredondado a 1 casa; 2 a 6 IAS = inflacao;
      6 a 12 IAS = inflacao - 0,25 p.p.; acima de 12 IAS sem atualizacao.
-   - Aumentos minimos (como no art. 3.o da Portaria n.o 480-B/2025/1): no escalao 2-6 IAS, pelo menos o aumento
+   - Aumentos minimos (art. 3.o da Portaria n.o 620-C/2026/1: 37,77 e 96,30 euros): no escalao 2-6 IAS, pelo menos o aumento
      de uma pensao de 2 IAS; no escalao 6-12 IAS, pelo menos o aumento de uma pensao de 6 IAS.
-   - Valores de 2027 PREVISTOS: calculados com a estimativa rapida do IPC do INE de 30/11/2026 (IPC sem habitacao, variacao media 12 meses 2,89%)
-     e PIB no cenario de 2% a 3%: 3,4%, 2,89% e 2,64%. IAS 2027 = 537,13 x 1,034 = 555,39. ATUALIZAR quando sair a portaria de dezembro de 2026 (so mudar CONFIG).
+   - Valores de 2027 OFICIAIS: Portaria n.o 620-C/2026/1, de 31/12 (3,4% ate 1.110,78; 2,89% ate 3.332,34; 2,64% ate 6.664,68 euros)
+     e Portaria n.o 620-E/2026/1, de 31/12 (IAS de 555,39 euros). Para o ano seguinte, so mudar CONFIG.
    - Suplemento extraordinario de dezembro de 2026: Decreto-Lei n.o 201/2026, art. 3.o (200/150/100 euros ate 1, 2 e 3 IAS de 2026).
    - CGA: paga no dia 19 ou no dia util anterior (abc.portal.cga.pt/pagamentos). Seguranca Social: calendario mensal. */
 (function () {
@@ -17,7 +17,7 @@
 
   var CONFIG = {
     ano: 2027,
-    final: false,                 /* true quando a portaria for publicada */
+    final: true,                  /* false enquanto a portaria do ano nao for publicada */
     ias: 555.39,
     taxas: [0.034, 0.0289, 0.0264],
     ias2026: 537.13,
@@ -59,7 +59,7 @@
       '<div class="lfk-calc-form"><div class="lfk-calc-inner">' +
       '<div class="lfk-calc-title">Quanto sobe a tua pensão em ' + CONFIG.ano + '</div>' +
       '<form class="lfk-stack" id="pen-form" onsubmit="return false">' +
-      '<div class="lfk-field"><label class="lfk-label" for="pen-valor">Pensão bruta por mês em 2026' + ajuda('O valor antes de descontos de IRS que recebes hoje por mês. Se tens mais do que uma pensão, soma-as: o escalão é decidido pelo valor total.') + '</label>' +
+      '<div class="lfk-field"><label class="lfk-label" for="pen-valor">Pensão bruta por mês em 2026' + ajuda('O valor antes de descontos de IRS que recebias por mês em dezembro, antes do aumento. Se tens mais do que uma pensão, soma-as: o escalão é decidido pelo valor total.') + '</label>' +
       '<div class="lfk-input-wrap"><input class="lfk-input lfk-num" id="pen-valor" name="pensao" inputmode="decimal" value="800"><span class="lfk-unit">€</span></div></div>' +
       '<div class="lfk-field"><span class="lfk-label">Quem paga a pensão' + ajuda('A Caixa Geral de Aposentações paga as pensões dos funcionários públicos que entraram no Estado até 2005. Os aumentos são iguais, mudam as datas de pagamento.') + '</span>' +
       '<div class="lfk-radios">' +
@@ -110,8 +110,9 @@
     el('pen-r-frase').textContent = frase;
 
     var alerta = '';
-    if (r.sup > 0) alerta += '<div class="lfk-alert is-ok" style="margin-top:1rem">Antes do aumento, recebes ' + f(r.sup) + ' de suplemento extraordinário com a pensão de dezembro de 2026, sem pedido e sem retenção de IRS. É um pagamento único, que não fica na pensão.</div>';
+    if (r.sup > 0) alerta += '<div class="lfk-alert is-ok" style="margin-top:1rem">Com a pensão de dezembro de 2026, foi pago um suplemento extraordinário de ' + f(r.sup) + ', sem pedido e sem retenção de IRS. É um pagamento único, que não fica na pensão.</div>';
     if (!K.final) alerta += '<div class="lfk-alert is-warn" style="margin-top:1rem">Estimativa com os dados definitivos da inflação de novembro, publicados pelo INE a 14 de dezembro de 2026. Os valores finais só ficam fixados na portaria de atualização, no fim de dezembro de 2026.</div>';
+    if (K.final) alerta += '<p class="lfk-table-note">Taxas e escalões da <a href="https://files.diariodarepublica.pt/1s/2026/12/25203/0002100029.pdf" target="_blank" rel="noopener">Portaria n.º 620-C/2026/1</a>, com efeitos a 1 de janeiro de 2027.</p>';
     el('pen-r-alerta').innerHTML = alerta;
   }
 
