@@ -11,7 +11,7 @@ Fontes oficiais, verificadas várias vezes por dia:
 Se uma leitura falhar ou os valores não passarem as verificações, ficam os dados anteriores e o
 workflow termina com erro, para o GitHub avisar por email.
 
-Dependência: pypdf (pip install pypdf).
+Dependência: pypdf com suporte para PDF cifrados (pip install "pypdf[crypto]").
 Testes locais: python3 atualizar_irs.py --pdf despacho.pdf | --art68 pagina.html
 """
 import html, io, json, os, re, subprocess, sys, urllib.parse, urllib.request
@@ -174,6 +174,8 @@ def procurar_ias(xml):
             t = re.sub(r"\s+", " ", " ".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(get(url))).pages))
             m = re.search(r"indexante dos apoios sociais[^.]{0,200}?(\d{3},\d{2})", t, re.I)
             a = re.search(r"para o ano de (\d{4})", t)
+            if m:
+                print("IAS lido em", titulo, "|", desc[:200], "|", t[max(0, m.start() - 100):m.end() + 100], "| ano:", a.group(0) if a else "não indicado")
             if m and 450 < n(m.group(1)) < 900:
                 return {"valor": n(m.group(1)), "ano": int(a.group(1)) if a else date.today().year + 1, "fonte": titulo.split(" - ")[0].strip()}
             raise RuntimeError(f"portaria do IAS ({titulo}): valor não lido")
