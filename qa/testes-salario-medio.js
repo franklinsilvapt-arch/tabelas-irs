@@ -1,5 +1,5 @@
 /* Testes de utilizadores simulados da pagina de salario medio: corre na consola de uma pagina do staging.
-   Abre /salario-medio-portugal num iframe, preenche salario, duodecimos, concelho, idade e habilitacoes,
+   Abre /salario-medio-portugal num iframe, preenche salario, duodecimos, concelho, idade, sexo, habilitacoes e profissao,
    clica em Calcular e compara cada resultado com um calculo independente:
    - percentil: interpolacao linear entre o salario minimo, os decis e os escaloes dos Quadros de Pessoal;
    - diferencas para a mediana e para a media;
@@ -43,11 +43,14 @@ async function testesSalarioMedio(N) {
       duo: i < SAL.length ? '0' : rnd(['0', '0.5', '1']),
       conc: Math.random() < 0.6 ? rnd(conc) : '',
       idade: Math.random() < 0.6 ? String(Math.floor(Math.random() * q.idade.length)) : '',
-      habil: Math.random() < 0.6 ? String(Math.floor(Math.random() * q.habilitacoes.length)) : ''
+      habil: Math.random() < 0.6 ? String(Math.floor(Math.random() * q.habilitacoes.length)) : '',
+      sexo: rnd(['', '', 'm', 'h']),
+      prof: Math.random() < 0.5 ? String(Math.floor(Math.random() * q.profissoes.length)) : ''
     };
     set('sal-salario', ptNum(o.sal));
     var r = d.querySelector('input[name="sal-duo"][value="' + o.duo + '"]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
-    set('sal-concelho', o.conc); set('sal-idade', o.idade); set('sal-habil', o.habil);
+    set('sal-concelho', o.conc); set('sal-idade', o.idade); set('sal-habil', o.habil); set('sal-prof', o.prof);
+    var rs = d.querySelector('input[name="sal-sexo"][value="' + o.sexo + '"]'); rs.checked = true; rs.dispatchEvent(new Event('change', { bubbles: true }));
     d.getElementById('sal-calcular').click();
     await new Promise(function (r2) { setTimeout(r2, 30); });
     n++;
@@ -63,9 +66,14 @@ async function testesSalarioMedio(N) {
     if (Math.abs(eur(txt('sal-r-liq')) - liq) > 0.011) bad.push('liquido ' + txt('sal-r-liq') + ' != ' + liq);
     if (liq < 0 || liq > o.sal) bad.push('liquido fora dos limites');
     if (o.conc) { var vc = q.concelhos.filter(function (z) { return z[0] === o.conc; })[0][1]; if (extra.indexOf(o.conc) < 0 || extra.indexOf(e0(vc)) < 0) bad.push('concelho ' + o.conc); }
-    if (o.idade !== '') { var vi = q.idade[+o.idade]; if (extra.indexOf(vi.grupo) < 0 || extra.indexOf(e0(vi.hm)) < 0) bad.push('idade ' + o.idade); }
+    var quem = o.sexo === 'm' ? 'das mulheres' : o.sexo === 'h' ? 'dos homens' : '';
+    if (o.idade !== '') { var vi = q.idade[+o.idade]; if (extra.indexOf('Salário médio ' + (quem ? quem + ' ' : '') + 'dos ' + vi.grupo) < 0 || extra.indexOf(e0(vi[o.sexo || 'hm'])) < 0) bad.push('idade ' + o.idade + ' sexo ' + o.sexo); }
+    else if (o.sexo && (extra.indexOf('Salário médio ' + quem) < 0 || extra.indexOf(e0(q.sexo[o.sexo])) < 0)) bad.push('sexo ' + o.sexo);
+    if (o.prof !== '' && (extra.indexOf('grupo profissional') < 0 || extra.indexOf(e0(q.profissoes[+o.prof][1])) < 0)) bad.push('profissao ' + o.prof);
+    var nLinhas = (o.conc ? 1 : 0) + (o.idade !== '' || o.sexo ? 1 : 0) + (o.habil !== '' ? 1 : 0) + (o.prof !== '' ? 1 : 0);
+    if (d.querySelectorAll('#sal-r-extra .lfk-kv').length !== nLinhas) bad.push('numero de linhas extra');
     if (o.habil !== '' && extra.indexOf(e0(q.habilitacoes[+o.habil][1])) < 0) bad.push('habilitacoes ' + o.habil);
-    if (!o.conc && o.idade === '' && o.habil === '' && extra.trim() !== '') bad.push('linhas extra a mais');
+    if (nLinhas === 0 && extra.trim() !== '') bad.push('linhas extra a mais');
     if (/NaN|undefined|null|Infinity/.test(R.innerText)) bad.push('texto partido');
     if (bad.length) erros.push(JSON.stringify(o) + ' => ' + bad.join('; '));
   }

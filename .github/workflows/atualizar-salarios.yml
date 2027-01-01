@@ -3,12 +3,14 @@ name: Atualizar dados dos salários
 # Grava tabelas-irs/data/salarios.json, os dados da página /salario-medio-portugal:
 # INE (remuneração bruta mensal média e Quadros de Pessoal), DGCP/MTSSS (mediana e decis),
 # Eurostat (salário mínimo e salário médio anual) e IPC. Se uma fonte falhar ou os valores não
-# passarem as verificações, os dados ficam como estão e a Action termina com erro.
+# passarem as verificações, os dados ficam como estão, a Action termina com erro e abre um aviso
+# (issue) neste repositório. O GitHub Pages publica o ficheiro novo e a página lê-o de lá.
 
 on:
   schedule:
-    # Segundas e quintas às 7h17 UTC. O INE publica o destaque trimestral a meio de fevereiro, maio, agosto e novembro.
-    - cron: '17 7 * * 1,4'
+    # Todos os dias às 12h17 UTC. O INE publica às 11h de Lisboa: o destaque trimestral sai a meio de fevereiro,
+    # maio, agosto e novembro, e os valores novos entram na página no próprio dia.
+    - cron: '17 12 * * *'
   push:
     paths:
       - 'tabelas-irs/atualizar_salarios.py'
@@ -17,6 +19,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: atualizar-salarios-${{ github.ref }}
@@ -34,8 +37,31 @@ jobs:
       - run: pip install openpyxl
       - run: python3 tabelas-irs/atualizar_salarios.py
       - name: Commit e push se houver alterações
+        # Corre mesmo quando o passo anterior acaba com erro: o ficheiro só é gravado com dados completos e verificados
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add tabelas-irs/data/salarios.json
           git diff --cached --quiet || (git commit -m "Atualizar dados dos salários ($(date -u +%F))" && git push)
+      - name: Abrir um aviso se a atualização falhar
+        if: failure() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITULO: 'Salário médio: a atualização automática dos dados falhou'
+        run: |
+          aberto=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$TITULO in:title" --json number --jq '.[0].number')
+          corrida="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ -z "$aberto" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITULO" --body "A atualização dos dados da página /salario-medio-portugal falhou. A página continua a mostrar os últimos dados gravados. Ver o erro em: $corrida"
+          else
+            gh issue comment "$aberto" --repo "$GITHUB_REPOSITORY" --body "Voltou a falhar: $corrida"
+          fi
+      - name: Fechar o aviso quando a atualização volta a correr bem
+        if: success() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITULO: 'Salário médio: a atualização automática dos dados falhou'
+        run: |
+          aberto=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$TITULO in:title" --json number --jq '.[0].number')
+          if [ -n "$aberto" ]; then gh issue close "$aberto" --repo "$GITHUB_REPOSITORY" --comment "A atualização voltou a correr bem."; fi
