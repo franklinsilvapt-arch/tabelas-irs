@@ -8,9 +8,10 @@ name: Atualizar dados dos salários
 
 on:
   schedule:
-    # Todos os dias às 12h17 UTC. O INE publica às 11h de Lisboa: o destaque trimestral sai a meio de fevereiro,
-    # maio, agosto e novembro, e os valores novos entram na página no próprio dia.
-    - cron: '17 12 * * *'
+    # Uma vez por semana, à sexta-feira às 12h17 UTC. As fontes mudam poucas vezes por ano: o INE publica o destaque
+    # trimestral a meio de fevereiro, maio, agosto e novembro (às 11h de Lisboa), os Quadros de Pessoal saem em março
+    # (INE) e maio (DGCP) e o Eurostat atualiza o salário mínimo duas vezes por ano. O atraso máximo é de sete dias.
+    - cron: '17 12 * * 5'
   push:
     paths:
       - 'tabelas-irs/atualizar_salarios.py'
