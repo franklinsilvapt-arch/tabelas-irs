@@ -431,6 +431,8 @@
     });
   }
 
+  window.__lfSal.preencher = preencher;
+
   function montar(d) {
     D = d;
     try { montarCalc(); } catch (e1) { if (window.console) console.error(e1); }
