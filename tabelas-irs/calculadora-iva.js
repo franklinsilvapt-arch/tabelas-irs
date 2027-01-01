@@ -1,6 +1,6 @@
 /* Calculadora de IVA - literaciafinanceira.pt
    Usa o LF kit (pedrofintech/lf-site-assets, kit/).
-   Taxas em vigor em 2026:
+   Taxas em vigor em 2027 (iguais as de 2026):
    - Continente: 23% normal, 13% intermedia, 6% reduzida (artigo 18.o do Codigo do IVA).
    - Madeira: 22%, 12% e 4% (reduzida de 4% desde 1 de outubro de 2024).
    - Acores: 16%, 9% e 4%.
@@ -164,7 +164,7 @@
     } else {
       frase = 'Para acrescentar ' + pct(taxa) + ' de IVA a ' + f(r.sem) + ', multiplica por ' + m + ': o preço com IVA é ' + f(r.com) + ', dos quais ' + f(r.iva) + ' são IVA.';
     }
-    frase += ' ' + NOMES[tx] + ' ' + regiaoNome() + ' em 2026.';
+    frase += ' ' + NOMES[tx] + ' ' + regiaoNome() + ' em 2027.';
     el('iv-r-frase').textContent = frase;
     var linhas = '';
     ['n', 'i', 'r'].forEach(function (k) {
@@ -230,7 +230,7 @@
     el('iv-f-com').textContent = f(r.com);
     el('iv-f-frase').textContent = 'A fatura tem ' + f(r.sem) + ' sem IVA e ' + f(r.iva) + ' de IVA, num total de ' + f(r.com) + '. ' +
       (base === 'com' ? 'O IVA de cada taxa sai da soma das linhas com essa taxa, dividida por 1 mais a taxa.' : 'O IVA de cada taxa é calculado sobre a soma das linhas com essa taxa, como numa fatura.') +
-      ' Taxas de 2026 ' + regiaoNome() + '.';
+      ' Taxas de 2027 ' + regiaoNome() + '.';
   }
 
   /* ---------- Montagem ---------- */
