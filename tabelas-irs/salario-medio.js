@@ -40,6 +40,8 @@
   function el(id) { return document.getElementById(id); }
   function e0(v) { return LFK.fmt(v, { decimals: 0 }); }
   function e2(v) { return LFK.fmt(v); }
+  /* Valor escrito pelo utilizador: com centimos so quando os tem */
+  function eX(v) { return Math.abs(v - Math.round(v)) < 0.005 ? e0(v) : e2(v); }
   function n1(v, d) { return LFK.fmt(v, { currency: false, decimals: d == null ? 1 : d }); }
   function pct(v, d) { return n1(v, d) + '%'; }
   function sinal(v) { return (v > 0 ? '+' : '') + e0(v); }
@@ -100,12 +102,19 @@
     var oc = '<option value="">Não comparar</option>' + conc.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc(x[0]) + '</option>'; }).join('');
     var oi = '<option value="">Não comparar</option>' + q.idade.map(function (x, i) { return '<option value="' + i + '">' + esc(x.grupo) + '</option>'; }).join('');
     var oh = '<option value="">Não comparar</option>' + q.habilitacoes.map(function (x, i) { return '<option value="' + i + '">' + esc(habil(x[0])) + '</option>'; }).join('');
+    var t = D.trimestre, d = D.distribuicao;
+    function stat(l, v, sub) { return '<div class="lfk-stat"><div class="lfk-stat-l">' + l + '</div><div class="lfk-stat-v">' + v + '</div><div class="lfk-stat-s">' + sub + '</div></div>'; }
     return '' +
       '<div class="lfk-calc">' +
+      '<div class="lfk-card is-sm" style="margin-bottom:1.5rem" id="sal-kpis"><div class="lfk-kpis">' +
+      stat('Salário médio bruto', e0(t.total), min(t.trimestre) + ', com subsídios') +
+      stat('Sem subsídios de férias e de Natal', e0(t.regular), 'remuneração regular') +
+      stat('Salário mediano', e0(d.mediana), 'outubro de ' + d.ano) +
+      '</div></div>' +
       '<div class="lfk-calc-form"><div class="lfk-calc-inner">' +
       '<div class="lfk-calc-title">Compara o teu salário</div>' +
       '<form class="lfk-stack" id="sal-form" onsubmit="return false" novalidate>' +
-      '<div class="lfk-field"><label class="lfk-label" for="sal-salario">Salário bruto por mês' + ajuda('O que ganhas num mês normal, antes de impostos: salário base mais o que recebes todos os meses (subsídio de refeição, diuturnidades, isenção de horário, turnos, prémios regulares). Sem subsídio de férias nem de Natal.') + '</label>' +
+      '<div class="lfk-field"><label class="lfk-label" for="sal-salario">Salário bruto por mês' + ajuda('O que ganhas num mês normal, antes de impostos: salário base mais o que recebes todos os meses (subsídio de refeição, diuturnidades, isenção de horário, turnos, prémios regulares e horas extra habituais). Sem subsídio de férias nem de Natal.') + '</label>' +
       '<div class="lfk-input-wrap"><input class="lfk-input lfk-num" id="sal-salario" name="salario" inputmode="decimal" value="1.500" aria-describedby="sal-erro"><span class="lfk-unit">€</span></div>' +
       '<span class="lfk-error" role="alert" id="sal-erro"></span></div>' +
       '<div class="lfk-field"><span class="lfk-label" id="sal-duo-l">Subsídios de férias e de Natal' + ajuda('Se recebes os subsídios em duodécimos, o teu salário mensal já inclui uma parte deles. Para comparar com as estatísticas, que não contam os subsídios, convertemos o valor para 14 pagamentos.') + '</span>' +
@@ -181,8 +190,8 @@
     el('sal-r-liq-w').hidden = liq === null;
     if (liq !== null) el('sal-r-liq').textContent = e2(liq);
 
-    var f = 'Com ' + e0(x) + ' brutos por mês' + (k ? ', que correspondem a ' + e0(b) + ' em 14 pagamentos' : '') + ', ';
-    if (res.zona === 'abaixo') f += 'ficas abaixo do salário mínimo de ' + d.ano + ' (' + e0(d.rmmg) + '), o valor mais baixo que um trabalhador a tempo completo podia receber nesse ano.';
+    var f = 'Com ' + eX(x) + ' brutos por mês' + (k ? ', que correspondem a ' + eX(b) + ' em 14 pagamentos' : '') + ', ';
+    if (res.zona === 'abaixo') f += 'ficas abaixo do salário mínimo de ' + d.ano + ' (' + e0(d.rmmg) + '), o valor mais baixo que um trabalhador a tempo completo podia receber nesse ano. Se trabalhas a tempo parcial, a comparação não se aplica, porque as estatísticas só contam quem trabalha a tempo completo.';
     else if (res.zona === 'minimo') f += 'ganhas o salário mínimo de ' + d.ano + ', como cerca de ' + pct(d.escaloes[0][1] - d.abaixo_rmmg, 0) + ' dos trabalhadores a tempo completo nesse ano.';
     else if (res.zona === 'topo') f += 'estás entre os ' + pct(100 - res.p, 0) + ' de trabalhadores que mais ganham.';
     else f += 'ganhas mais do que ' + pct(Math.round(res.p), 0) + ' dos trabalhadores por conta de outrem a tempo completo do Continente.';
@@ -271,11 +280,11 @@
       cartaoTabela('sal-t-resumo', fonteIne('0011131', 'INE, Remuneração bruta mensal média por trabalhador, ' + t.trimestre, t.ine_atualizado) + ' Valores provisórios, por posto de trabalho.'));
 
     h += bloco('sal-mediana', 'Salário mediano: metade dos trabalhadores ganha menos de ' + e0(d.mediana),
-      'O salário mediano é o valor que divide os trabalhadores ao meio e fica abaixo do salário médio, que é puxado para cima pelos salários mais altos. Em outubro de ' + d.ano + ', metade dos trabalhadores a tempo completo do Continente ganhava menos de ' + e0(d.mediana) + ' brutos por mês, e um em cada dez ganhava mais de ' + e0(d.decis[8]) + '.',
+      'O salário mediano é o valor que divide os trabalhadores ao meio e fica abaixo do salário médio, que é puxado para cima pelos salários mais altos. Em outubro de ' + d.ano + ', metade dos trabalhadores a tempo completo do Continente ganhava menos de ' + e0(d.mediana) + ' brutos por mês e um em cada dez ganhava mais de ' + e0(d.decis[8]) + '.',
       cartaoGrafico('sal-g-decis', 'Salário bruto mensal por percentil', 'Fonte: ' + a(d.url, 'DGCP/MTSSS, Quadros de Pessoal ' + d.ano) + ' (Continente, ' + n1(d.trabalhadores / 1e6, 1) + ' milhões de trabalhadores por conta de outrem a tempo completo).', 'salario-por-percentil'));
 
     h += bloco('sal-setor', 'Salário médio por setor de atividade',
-      'O setor que paga mais é o de ' + min(SETORES[an.setores[0].cod]) + ' (' + e0(an.setores[0].total) + '), cerca de ' + n1(an.setores[0].total / an.setores[an.setores.length - 1].total, 1) + ' vezes o valor do que paga menos, o de ' + min(SETORES[an.setores[an.setores.length - 1].cod]) + ' (' + e0(an.setores[an.setores.length - 1].total) + '). Os valores são a média de ' + an.ano + ', com subsídios e prémios, e incluem a função pública.',
+      'O setor que paga mais é o de ' + min(SETORES[an.setores[0].cod]) + ' (' + e0(an.setores[0].total) + '), cerca de ' + n1(an.setores[0].total / an.setores[an.setores.length - 1].total, 1) + ' vezes o valor do que paga menos, o de ' + min(SETORES[an.setores[an.setores.length - 1].cod]) + ' (' + e0(an.setores[an.setores.length - 1].total) + '). Os valores são a média de ' + an.ano + ' com subsídios e prémios. Incluem a função pública.',
       cartaoTabela('sal-t-setor', fonteIne('0011136', 'INE, Remuneração bruta total mensal média por atividade económica, ' + an.ano, an.ine_atualizado)));
 
     h += bloco('sal-concelho-b', 'Salário médio por concelho',
@@ -320,7 +329,7 @@
     if (eu.salario_anual) {
       var sa = eu.salario_anual, pa = posicao(sa.paises), ptA = pa.valor, posA = pa.pos;
       h += bloco('sal-europa-anual', 'Salário médio anual: Portugal face à União Europeia',
-        'Em ' + sa.ano + ', o salário médio anual de um trabalhador a tempo completo em Portugal foi de ' + e0(ptA) + (sa.ue27 ? ', ' + pct((1 - ptA / sa.ue27) * 100, 0) + ' abaixo da média da União Europeia (' + e0(sa.ue27) + ')' : '') + '. É o ' + posA + '.º mais alto entre os ' + sa.paises.length + ' países.',
+        'Em ' + sa.ano + ', o salário médio anual de um trabalhador a tempo completo em Portugal foi de ' + e0(ptA) + (sa.ue27 ? ', ' + pct((1 - ptA / sa.ue27) * 100, 0) + ' abaixo da média da União Europeia (' + e0(sa.ue27) + ')' : '') + '. É o ' + posA + '.º mais alto entre os ' + sa.paises.length + ' países' + (sa.paises.length < 27 ? ' com dados' : '') + '.',
         cartaoTabela('sal-t-anual', 'Fonte: ' + a(URL_FTE, 'Eurostat, salário médio anual ajustado a tempo completo, ' + sa.ano) + '.'));
     }
 
@@ -401,11 +410,19 @@
 
   /* Valores atuais nos textos da pagina: <span data-sal="media">1.696€</span> */
   function preencher() {
-    var t = D.trimestre, q = D.quadros, d = D.distribuicao, an = D.anual, lm = liquido(t.regular), lmed = liquido(d.mediana);
+    var t = D.trimestre, q = D.quadros, d = D.distribuicao, an = D.anual, eu = D.europa, lm = liquido(t.regular), lmed = liquido(d.mediana);
+    var sr = serieReal(), s0 = sr[0], s1 = sr[sr.length - 1], sm = posicao(eu.salario_minimo.paises), sa = eu.salario_anual ? posicao(eu.salario_anual.paises) : null;
+    function acima(x) { return pct(Math.round(100 - percentil(x).p), 0); }
     var v = {
+      acima_1500: acima(1500), acima_2000: acima(2000), acima_2500: acima(2500), acima_5000: acima(5000),
+      ano_inicial: s0.ano, var_nominal: pct((s1.nominal / s0.nominal - 1) * 100, 0), var_real: s0.real ? pct((s1.nominal / s0.real - 1) * 100, 0) : null,
+      var_precos: s0.real ? pct((s0.real / s0.nominal - 1) * 100, 0) : null,
+      smn_posicao: sm.pos + '.º', smn_paises: String(eu.salario_minimo.paises.length), smn_eurostat: e0(sm.valor), smn_14: e0(Math.round(sm.valor * 12 / 14)), smn_periodo: semestre(eu.salario_minimo.periodo),
+      anual_pt: sa ? e0(sa.valor) : null, anual_ue: sa && eu.salario_anual.ue27 ? e0(eu.salario_anual.ue27) : null, anual_ano: sa ? String(eu.salario_anual.ano) : null,
+      anual_dif: sa && eu.salario_anual.ue27 ? pct((1 - sa.valor / eu.salario_anual.ue27) * 100, 0) : null,
       media: e0(t.total), regular: e0(t.regular), base: e0(t.base), trimestre: t.trimestre, publico: e0(t.publico.total), privado: e0(t.privado.total),
       var_total: t.var_total == null ? null : pct(t.var_total), media_anual: e0(an.serie[String(an.ano)].total), ano_anual: String(an.ano),
-      mediana: e0(d.mediana), ano_quadros: String(q.ano), media_quadros: e0(q.media_pt), decil9: e0(d.decis[8]), decil1: e0(d.decis[0]),
+      mediana: e0(d.mediana), ano_quadros: String(q.ano), media_quadros: e0(q.media_pt), trimestre_min: min(t.trimestre), decil9: e0(d.decis[8]), decil1: e0(d.decis[0]),
       regular_liquido: lm === null ? null : e0(lm), mediana_liquido: lmed === null ? null : e0(lmed), salario_minimo_quadros: e0(d.rmmg)
     };
     Array.prototype.forEach.call(document.querySelectorAll('[data-sal]'), function (s) {
