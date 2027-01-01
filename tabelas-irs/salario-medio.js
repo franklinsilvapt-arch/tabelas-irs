@@ -109,8 +109,8 @@
       '<div class="lfk-calc">' +
       '<div class="lfk-card is-sm" style="margin-bottom:1.5rem" id="sal-kpis"><div class="lfk-kpis">' +
       stat('Salário médio bruto', e0(t.total), min(t.trimestre) + ', com subsídios') +
-      stat('Sem subsídios de férias e de Natal', e0(t.regular), 'remuneração regular') +
-      stat('Salário mediano', e0(d.mediana), 'outubro de ' + d.ano) +
+      stat('Salário médio sem subsídios', e0(t.regular), min(t.trimestre) + ', sem férias e Natal') +
+      stat('Salário mediano', e0(d.mediana), 'outubro de ' + d.ano + ', sem subsídios') +
       '</div></div>' +
       '<div class="lfk-calc-form"><div class="lfk-calc-inner">' +
       '<div class="lfk-calc-title">Compara o teu salário</div>' +
