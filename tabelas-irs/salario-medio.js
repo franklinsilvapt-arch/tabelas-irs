@@ -228,7 +228,8 @@
   function bloco(id, titulo, texto, corpo) {
     return '<section class="lfk-stack" id="' + id + '"><h2 class="lfk-h">' + titulo + '</h2>' + (texto ? '<p class="lfk-text">' + texto + '</p>' : '') + corpo + '</section>';
   }
-  function cartaoTabela(id, fonte) { return '<div class="lfk-card"><div id="' + id + '"></div><p class="lfk-table-note">' + fonte + '</p></div>'; }
+  function cartaoTabela(id, fonte, destaque) { return '<div class="lfk-card">' + (destaque || '') + '<div id="' + id + '"' + (destaque ? ' style="margin-top:1.5rem"' : '') + '></div><p class="lfk-table-note">' + fonte + '</p></div>'; }
+  function destaque(rotulo, valor) { return '<div class="lfk-kv is-total"><span>' + rotulo + '</span><span>' + valor + '</span></div>'; }
   function cartaoGrafico(id, titulo, fonte, ficheiro) {
     return '<div class="lfk-card" id="' + id + '">' +
       '<div class="lfk-chart-head"><h3 class="lfk-h-sm">' + titulo + '</h3>' +
@@ -285,7 +286,7 @@
 
     h += bloco('sal-setor', 'Salário médio por setor de atividade',
       'O setor que paga mais é o de ' + min(SETORES[an.setores[0].cod]) + ' (' + e0(an.setores[0].total) + '), cerca de ' + n1(an.setores[0].total / an.setores[an.setores.length - 1].total, 1) + ' vezes o valor do que paga menos, o de ' + min(SETORES[an.setores[an.setores.length - 1].cod]) + ' (' + e0(an.setores[an.setores.length - 1].total) + '). Os valores são a média de ' + an.ano + ' com subsídios e prémios. Incluem a função pública.',
-      cartaoTabela('sal-t-setor', fonteIne('0011136', 'INE, Remuneração bruta total mensal média por atividade económica, ' + an.ano, an.ine_atualizado)));
+      cartaoTabela('sal-t-setor', fonteIne('0011136', 'INE, Remuneração bruta total mensal média por atividade económica, ' + an.ano, an.ine_atualizado), destaque('Todos os setores (' + an.ano + ')', e0(an.serie[String(an.ano)].total))));
 
     h += bloco('sal-concelho-b', 'Salário médio por concelho',
       'Em ' + q.concelhos[0][0] + ', o concelho com o salário médio mais alto, ganha-se em média ' + e0(q.concelhos[0][1]) + ' brutos por mês. Em ' + q.concelhos[q.concelhos.length - 1][0] + ', o mais baixo, ' + e0(q.concelhos[q.concelhos.length - 1][1]) + '. Conta o concelho onde fica o local de trabalho.',
@@ -298,7 +299,7 @@
 
     h += bloco('sal-distrito', 'Salário médio por distrito',
       d.distritos[0][0] + ' é o distrito com o salário médio mais alto (' + e0(d.distritos[0][1]) + '). Seguem-se ' + d.distritos[1][0] + ' e ' + d.distritos[2][0] + '. ' + d.distritos[d.distritos.length - 1][0] + ' tem o mais baixo (' + e0(d.distritos[d.distritos.length - 1][1]) + ').',
-      cartaoTabela('sal-t-distrito', 'Fonte: ' + a(d.url, 'DGCP/MTSSS, Quadros de Pessoal ' + d.ano) + ' (Continente, por distrito do estabelecimento).'));
+      cartaoTabela('sal-t-distrito', 'Fonte: ' + a(d.url, 'DGCP/MTSSS, Quadros de Pessoal ' + d.ano) + ' (Continente, por distrito do estabelecimento).', destaque('Continente', e0(d.media_continente))));
 
     h += bloco('sal-idade-b', 'Salário médio por idade e sexo',
       'Os homens ganham em média ' + e0(q.sexo.h) + ' e as mulheres ' + e0(q.sexo.m) + ', uma diferença de ' + pct((1 - q.sexo.m / q.sexo.h) * 100) + '.',
@@ -324,22 +325,17 @@
     var sm = eu.salario_minimo, pp = posicao(sm.paises), pos = pp.pos, ptv = pp.valor;
     h += bloco('sal-europa', 'Salário mínimo em Portugal e na União Europeia',
       'Portugal tem o ' + pos + '.º salário mínimo mais alto' + (pp.iguais.length ? ' (empatado com ' + pp.iguais.join(' e ') + ')' : '') + ' entre os ' + sm.paises.length + ' países da União Europeia que têm um salário mínimo nacional. Para comparar países, o Eurostat converte tudo em 12 pagamentos por ano, por isso os 14 pagamentos de Portugal aparecem como ' + e0(ptv) + ' por mês.',
-      cartaoTabela('sal-t-smn', 'Fonte: ' + a(URL_SMN, 'Eurostat, salário mínimo mensal, ' + semestre(sm.periodo)) + '. Dinamarca, Itália, Áustria, Finlândia e Suécia não têm salário mínimo nacional.'));
+      cartaoTabela('sal-t-smn', 'Fonte: ' + a(URL_SMN, 'Eurostat, salário mínimo mensal, ' + semestre(sm.periodo)) + '. Dinamarca, Itália, Áustria, Finlândia e Suécia não têm salário mínimo nacional.', destaque('Portugal (' + pos + '.º em ' + sm.paises.length + ')', e0(ptv))));
 
     if (eu.salario_anual) {
       var sa = eu.salario_anual, pa = posicao(sa.paises), ptA = pa.valor, posA = pa.pos;
       h += bloco('sal-europa-anual', 'Salário médio anual: Portugal face à União Europeia',
         'Em ' + sa.ano + ', o salário médio anual de um trabalhador a tempo completo em Portugal foi de ' + e0(ptA) + (sa.ue27 ? ', ' + pct((1 - ptA / sa.ue27) * 100, 0) + ' abaixo da média da União Europeia (' + e0(sa.ue27) + ')' : '') + '. É o ' + posA + '.º mais alto entre os ' + sa.paises.length + ' países' + (sa.paises.length < 27 ? ' com dados' : '') + '.',
-        cartaoTabela('sal-t-anual', 'Fonte: ' + a(URL_FTE, 'Eurostat, salário médio anual ajustado a tempo completo, ' + sa.ano) + '.'));
+        cartaoTabela('sal-t-anual', 'Fonte: ' + a(URL_FTE, 'Eurostat, salário médio anual ajustado a tempo completo, ' + sa.ano) + '.', destaque('Portugal (' + posA + '.º em ' + sa.paises.length + ')', e0(ptA)) + (sa.ue27 ? '<div class="lfk-kv"><span>Média da União Europeia</span><span>' + e0(sa.ue27) + '</span></div>' : '')));
     }
 
     h += '<p class="lfk-small">Dados verificados a ' + dataTxt(D.verificado) + '. A página atualiza-se sozinha quando o INE, a DGCP/MTSSS ou o Eurostat publicam valores novos.</p>';
     return '<div class="lfk-calc"><div class="lfk-stack is-lg">' + h + '</div></div>';
-  }
-
-  function marcarPortugal(id) {
-    var linhas = el(id) ? el(id).querySelectorAll('tbody tr') : [];
-    Array.prototype.forEach.call(linhas, function (tr) { if (tr.firstChild && tr.firstChild.textContent === 'Portugal') tr.className = 'is-on'; });
   }
 
   function montarDados() {
@@ -361,8 +357,8 @@
     LFK.table(el('sal-g-decis-t'), { head: ['Trabalhadores', 'Ganham menos de'], num: [false, true],
       rows: d.decis.map(function (v, i) { return [(i + 1) * 10 + '%' + (i === 4 ? ' (mediana)' : ''), e0(v)]; }) });
 
-    LFK.table(el('sal-t-setor'), { head: ['Setor', 'Salário médio'], num: [false, true],
-      rows: an.setores.map(function (s) { return [SETORES[s.cod] || esc(s.nome), e0(s.total)]; }).concat([['<b>Todos os setores</b>', '<b>' + e0(an.serie[String(an.ano)].total) + '</b>']]) });
+    LFK.table(el('sal-t-setor'), { head: ['Setor', 'Salário médio'], num: [false, true], limit: 10,
+      rows: an.setores.map(function (s) { return [SETORES[s.cod] || esc(s.nome), e0(s.total)]; }) });
 
     LFK.table(el('sal-t-concelho'), { head: ['Concelho', 'Salário médio', 'Posição'], num: [false, true, true], limit: 10,
       rows: q.concelhos.map(function (x, i) { return [esc(x[0]), e0(x[1]), (i + 1) + '.º']; }) });
@@ -373,8 +369,8 @@
         '<p class="lfk-summary">' + (q.concelhos[i][1] >= q.media_pt ? pct((q.concelhos[i][1] / q.media_pt - 1) * 100) + ' acima' : pct((1 - q.concelhos[i][1] / q.media_pt) * 100) + ' abaixo') + ' da média nacional de ' + e0(q.media_pt) + '.</p>';
     });
 
-    LFK.table(el('sal-t-distrito'), { head: ['Distrito', 'Salário médio'], num: [false, true],
-      rows: d.distritos.map(function (x) { return [esc(x[0]), e0(x[1])]; }).concat([['<b>Continente</b>', '<b>' + e0(d.media_continente) + '</b>']]) });
+    LFK.table(el('sal-t-distrito'), { head: ['Distrito', 'Salário médio'], num: [false, true], limit: 10,
+      rows: d.distritos.map(function (x) { return [esc(x[0]), e0(x[1])]; }) });
 
     LFK.table(el('sal-t-idade'), { head: ['Idade', 'Todos', 'Homens', 'Mulheres'], num: [false, true, true, true],
       rows: q.idade.map(function (x) { return [esc(x.grupo), e0(x.hm), e0(x.h), e0(x.m)]; }).concat([['<b>Total</b>', '<b>' + e0(q.sexo.hm) + '</b>', '<b>' + e0(q.sexo.h) + '</b>', '<b>' + e0(q.sexo.m) + '</b>']]) });
@@ -395,13 +391,10 @@
     LFK.table(el('sal-g-evol-t'), { head: ['Ano', 'Salário médio', 'A preços de ' + ult, 'Inflação'], num: [false, true, true, true],
       rows: sr.map(function (s) { return [s.ano, e0(s.nominal), s.real ? e0(s.real) : '-', s.ipc == null ? '-' : pct(s.ipc)]; }) });
 
-    LFK.table(el('sal-t-smn'), { head: ['País', 'Salário mínimo'], num: [false, true], limit: 40,
-      rows: eu.salario_minimo.paises.map(function (p) { return [PAISES[p[0]] || p[0], e0(p[1])]; }) });
-    marcarPortugal('sal-t-smn');
+    function pais(p) { var n = PAISES[p[0]] || p[0]; return p[0] === 'PT' ? ['<b>' + n + '</b>', '<b>' + e0(p[1]) + '</b>'] : [n, e0(p[1])]; }
+    LFK.table(el('sal-t-smn'), { head: ['País', 'Salário mínimo'], num: [false, true], limit: 10, rows: eu.salario_minimo.paises.map(pais) });
     if (eu.salario_anual) {
-      LFK.table(el('sal-t-anual'), { head: ['País', 'Salário anual'], num: [false, true], limit: 40,
-        rows: eu.salario_anual.paises.map(function (p) { return [PAISES[p[0]] || p[0], e0(p[1])]; }) });
-      marcarPortugal('sal-t-anual');
+      LFK.table(el('sal-t-anual'), { head: ['País', 'Salário anual'], num: [false, true], limit: 10, rows: eu.salario_anual.paises.map(pais) });
     }
     if (LFK.menus) LFK.menus(root);
     if (LFK.theme) LFK.theme(root);
