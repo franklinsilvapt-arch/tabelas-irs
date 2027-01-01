@@ -178,11 +178,11 @@
     }
     if (vi !== '') {
       var id = q.idade[parseInt(vi, 10)];
-      if (id) { extra += linha('Salário médio dos ' + esc(id.grupo), e0(id.hm)); partes.push((b >= id.hm ? 'acima' : 'abaixo') + ' da média dos ' + id.grupo + ' (' + e0(id.hm) + ')'); }
+      if (id) { extra += linha('Salário médio dos ' + esc(id.grupo), e0(id.hm)); partes.push((b >= id.hm ? 'acima' : 'abaixo') + ' da média dos ' + esc(id.grupo) + ' (' + e0(id.hm) + ')'); }
     }
     if (vh !== '') {
       var ha = q.habilitacoes[parseInt(vh, 10)];
-      if (ha) { extra += linha('Média de quem tem ' + esc(min(habil(ha[0]))), e0(ha[1])); partes.push((b >= ha[1] ? 'acima' : 'abaixo') + ' da média de quem tem ' + min(habil(ha[0])) + ' (' + e0(ha[1]) + ')'); }
+      if (ha) { extra += linha('Média de quem tem ' + esc(min(habil(ha[0]))), e0(ha[1])); partes.push((b >= ha[1] ? 'acima' : 'abaixo') + ' da média de quem tem ' + esc(min(habil(ha[0]))) + ' (' + e0(ha[1]) + ')'); }
     }
     el('sal-r-extra').innerHTML = extra;
 
@@ -192,15 +192,17 @@
     el('sal-r-liq-w').hidden = liq === null;
     if (liq !== null) el('sal-r-liq').textContent = e2(liq);
 
-    var f = 'Com ' + eX(x) + ' brutos por mês' + (k ? ', que correspondem a ' + eX(b) + ' em 14 pagamentos' : '') + ', ';
+    /* como nas outras calculadoras do site, os valores principais do resumo vao a negrito */
+    function B(v) { return '<b>' + v + '</b>'; }
+    var f = 'Com ' + B(eX(x) + ' brutos por mês') + (k ? ', que correspondem a ' + eX(b) + ' em 14 pagamentos' : '') + ', ';
     if (res.zona === 'abaixo') f += 'ficas abaixo do salário mínimo de ' + d.ano + ' (' + e0(d.rmmg) + '), o valor mais baixo que um trabalhador a tempo completo podia receber nesse ano. Se trabalhas a tempo parcial, a comparação não se aplica, porque as estatísticas só contam quem trabalha a tempo completo.';
     else if (res.zona === 'minimo') f += 'ganhas o salário mínimo de ' + d.ano + ', como cerca de ' + pct(d.escaloes[0][1] - d.abaixo_rmmg, 0) + ' dos trabalhadores a tempo completo nesse ano.';
-    else if (res.zona === 'topo') f += 'estás entre os ' + pct(100 - res.p, 0) + ' de trabalhadores que mais ganham.';
-    else f += 'ganhas mais do que ' + pct(Math.round(res.p), 0) + ' dos trabalhadores por conta de outrem a tempo completo do Continente.';
+    else if (res.zona === 'topo') f += 'estás entre os ' + B(pct(100 - res.p, 0) + ' de trabalhadores que mais ganham') + '.';
+    else f += 'ganhas mais do que ' + B(pct(Math.round(res.p), 0) + ' dos trabalhadores') + ' por conta de outrem a tempo completo do Continente.';
     var dm = Math.round(b - d.mediana);
-    f += ' Ficas ' + (dm === 0 ? 'em cima do' : e0(Math.abs(dm)) + (dm > 0 ? ' acima do' : ' abaixo do')) + ' salário mediano, o valor que divide os trabalhadores ao meio.';
+    f += ' Ficas ' + (dm === 0 ? 'em cima do' : B(e0(Math.abs(dm)) + (dm > 0 ? ' acima' : ' abaixo')) + ' do') + ' salário mediano, o valor que divide os trabalhadores ao meio.';
     if (partes.length) f += ' Também ficas ' + partes.join(partes.length > 2 ? ', ' : ' e ').replace(/, ([^,]*)$/, ' e $1') + '.';
-    el('sal-r-frase').textContent = f;
+    el('sal-r-frase').innerHTML = f;
 
     var t = D.trimestre, nota = 'A comparação usa os salários de outubro de ' + d.ano + ', o último ano publicado nos Quadros de Pessoal.';
     if (t.ref_quadros && t.ref_quadros.regular && t.regular > t.ref_quadros.regular) {
