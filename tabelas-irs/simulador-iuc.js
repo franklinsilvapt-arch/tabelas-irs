@@ -190,19 +190,19 @@
     }
     if (r.adicional > 0) html += linha('Adicional do gasóleo', fmt(r.adicional), 'Taxa fixa para carros a gasóleo, cobrada com o IUC desde 2015');
     if (d.def && r.cat){
-      if (r.defOk) html += linha('Isenção por incapacidade', '- ' + fmt(r.isencao), 'Até 240€ por ano, num só veículo, pedida nas Finanças');
+      if (r.defOk) html += linha('Isenção por incapacidade', '- ' + fmt(r.isencao), 'Até 240€ por ano, num só veículo. Pede-se nas Finanças até ao fim de fevereiro');
       else html += linha('Isenção por incapacidade', fmt(0), 'Não se aplica: o carro emite mais de ' + (d.norma === 'nedc' ? '180 g/km (NEDC)' : '205 g/km (WLTP)'));
     }
     el('iuc-linhas').innerHTML = html;
     el('iuc-total').textContent = fmt(r.pagar);
-    if (r.semCobranca) nota = 'O imposto é de ' + fmt(r.total) + ', mas abaixo de 10€ não há cobrança';
+    if (r.semCobranca) nota = 'O imposto é de ' + fmt(r.total) + ', mas um total abaixo de 10€ não é cobrado';
     else if (r.pagar === 0) nota = r.isencao > 0 ? 'Isento' : 'Sem IUC a pagar';
     else if (d.ano === ANO) nota = 'No ano da matrícula pagas nos 30 dias a seguir ao prazo do registo';
     else nota = r.pagar > 500 ? 'Pagas em julho e outubro de 2027, ou tudo em julho' : 'Pagas em outubro de 2027, se o IUC de todos os teus veículos não passar de 500€';
     el('iuc-n-total').textContent = nota;
 
-    if (r.semCobranca) resumo = 'O IUC ' + (d.tipo === 'mota' ? 'desta mota' : 'deste carro') + ' é de ' + b(fmt(r.total)) + '. Como fica abaixo de 10€, as Finanças não cobram o imposto (artigo 16.º, n.º 6 do Código do IUC).';
-    else if (r.pagar === 0 && r.isencao > 0) resumo = 'Com a isenção por incapacidade, não pagas IUC por ' + (d.tipo === 'mota' ? 'esta mota' : 'este carro') + '. A isenção cobre até 240€ por ano e tens de a pedir nas Finanças.';
+    if (r.semCobranca) resumo = 'O IUC ' + (d.tipo === 'mota' ? 'desta mota' : 'deste carro') + ' é de ' + b(fmt(r.total)) + '. Se for o teu único veículo, não pagas nada: as Finanças não cobram IUC quando o total dos teus veículos fica abaixo de 10€ (artigo 16.º, n.º 11 do Código do IUC).';
+    else if (r.pagar === 0 && r.isencao > 0) resumo = 'Com a isenção por incapacidade, não pagas IUC por ' + (d.tipo === 'mota' ? 'esta mota' : 'este carro') + '. A isenção cobre até 240€ por ano e tens de a pedir nas Finanças até ao fim de fevereiro.';
     else if (r.pagar === 0) resumo = 'Esta mota não paga IUC: abaixo de 120 cm³, ou de 120 a 250 cm³ com matrícula de 1992 a 1996, a taxa da tabela é de 0€.';
     else if (r.cat === 'B'){
       resumo = 'Um carro a ' + NOME_COMB[d.comb] + ' de ' + b(fmtN(d.cil) + ' cm³') + ' e ' + b(d.co2 + ' g/km (' + (d.norma === 'nedc' ? 'NEDC' : 'WLTP') + ')') + ', matriculado em ' + d.ano + ', paga ' + b(fmt(r.pagar)) + ' de IUC em ' + ANO + '.';
