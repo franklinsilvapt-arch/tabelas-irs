@@ -1,4 +1,4 @@
-/* Simulador de subsidio de desemprego 2026 - literaciafinanceira.pt
+/* Simulador de subsidio de desemprego 2027 - literaciafinanceira.pt
    Usa o LF kit (pedrofintech/lf-site-assets, kit/) e o motor de retencao do tabelas-irs.js (mesmo repositorio),
    so para a taxa de IRS da remuneracao de referencia liquida.
    Regras (Decreto-Lei n.o 220/2006, na redacao do DL 64/2012, e Guia Pratico da Seguranca Social):
@@ -12,13 +12,16 @@
    - Duracao: Quadro do artigo 37.o, por idade e meses de descontos, mais o acrescimo por cada 5 anos de
      descontos nos ultimos 20 anos.
    - Nao paga IRS nem Seguranca Social.
-   Valores de 2026: IAS 537,13€, salario minimo 920€. Atualizar em janeiro de 2027. */
+   Valores de 2027: IAS 555,39€ (Portaria n.o 620-E/2026/1). Atualizar em janeiro de 2028.
+   RMMG_REF: o minimo de 1,15 x IAS depende de os salarios da remuneracao de referencia serem pelo menos iguais ao
+   salario minimo. Esses salarios sao dos meses anteriores ao desemprego (do 14.o ao 3.o), por isso, em 2027, a
+   comparacao e com o salario minimo de 2026 (920€) e nao com o de 2027 (970€). */
 (function () {
   'use strict';
   if (window.__lfSdInit) return;
   window.__lfSdInit = true;
 
-  var IAS = 537.13, RMMG = 920, ANO = 2026;
+  var IAS = 555.39, RMMG_REF = 920;
   var SS = 0.11;
   /* [idade minima, dias por escalao de meses (<15, 15-23, 24+), acrescimo por cada 5 anos] */
   var QUADRO = [[50, [270, 480, 540], 60], [40, [210, 360, 540], 45], [30, [180, 330, 420], 30], [0, [150, 210, 330], 30]];
@@ -99,7 +102,7 @@
     var max25 = c(IAS * 2.5), max75 = c(liq * 0.75);
     var v = Math.min(base, max25, max75);
     var limite = v === base ? '' : (v === max25 ? 'max25' : 'max75');
-    var minimo = o.sal >= RMMG ? c(IAS * 1.15) : IAS;
+    var minimo = o.sal >= RMMG_REF ? c(IAS * 1.15) : IAS;
     var minEf = Math.min(minimo, liq);
     if (v < minEf) { v = minEf; limite = minEf === minimo ? 'min' : 'minliq'; }
     v = c(v);
@@ -129,7 +132,7 @@
       el('sd-r-dur').textContent = 'Sem direito';
       el('sd-r-total').textContent = f(0);
       el('sd-r-frase').textContent = 'Com menos de 12 meses de descontos (360 dias nos últimos 24 meses), não tens direito ao subsídio de desemprego.';
-      el('sd-r-alerta').innerHTML = '<div class="lfk-alert is-warn" style="margin-top:1rem">Se tens pelo menos 180 dias de descontos nos últimos 12 meses e baixos rendimentos no agregado, podes ter direito ao subsídio social de desemprego (até 30 de dezembro de ' + ANO + '; a partir de 31 de dezembro passa a Prestação Social Única).</div>';
+      el('sd-r-alerta').innerHTML = '<div class="lfk-alert is-warn" style="margin-top:1rem">Se os rendimentos da tua casa são baixos, podes ter direito à <a href="/artigos/prestacao-social-unica">prestação social única</a>, que substituiu o subsídio social de desemprego a 31 de dezembro de 2026.</div>';
       el('sd-r-passos').innerHTML = kv('Meses de descontos', 'Menos de 12') + kv('Prazo de garantia', '360 dias em 24 meses');
       return;
     }
@@ -157,7 +160,7 @@
     passos += kv('Salário líquido de referência', f(r.liq));
     passos += kv('Máximo: 75% do salário líquido', f(r.max75));
     passos += kv('Máximo: 2,5 × IAS', f(r.max25));
-    passos += kv('Mínimo' + (o.sal >= RMMG ? ': 1,15 × IAS' : ': IAS'), f(r.minimo));
+    passos += kv('Mínimo' + (o.sal >= RMMG_REF ? ': 1,15 × IAS' : ': IAS'), f(r.minimo));
     if (o.maj) passos += kv('Majoração de 10%', '+' + f(c(r.final - r.valor)));
     passos += kv('Duração base', r.d.base + ' dias');
     if (r.d.extra) passos += kv('Acréscimo por anos de descontos', '+' + r.d.extra + ' dias');

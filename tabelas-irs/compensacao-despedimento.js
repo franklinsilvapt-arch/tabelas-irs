@@ -1,4 +1,4 @@
-/* Simulador de compensacao por despedimento 2026 - literaciafinanceira.pt
+/* Simulador de compensacao por despedimento 2027 - literaciafinanceira.pt
    Usa o LF kit (pedrofintech/lf-site-assets, kit/). Nao precisa do motor de IRS.
    Regras (Codigo do Trabalho e regimes transitorios), trabalhadores por conta de outrem:
    - Despedimento coletivo, extincao do posto de trabalho ou inadaptacao (art. 366.o, 372.o e 379.o):
@@ -17,13 +17,14 @@
    - Fracoes de ano: proporcionais (dias / 365).
    - Na cessacao: ferias e subsidio de ferias proporcionais e subsidio de Natal proporcional (art. 245.o e 263.o).
    - IRS: a compensacao so paga IRS na parte acima de um mes de remuneracao media por ano de antiguidade (CIRS art. 2.o n.o 4).
-   Salario minimo 2026: 920€. Atualizar em janeiro de 2027. */
+   Salario minimo do ano em que o contrato acaba (RMMG_ANO). 2027: 970€ (Decreto-Lei n.o 236-B/2026). Acrescentar 2028 em janeiro. */
 (function () {
   'use strict';
   if (window.__lfCdInit) return;
   window.__lfCdInit = true;
 
-  var RMMG = 920, DIA = 86400000;
+  var RMMG_ANO = { 2023: 760, 2024: 820, 2025: 870, 2026: 920, 2027: 970 }, ULTIMO = 2027, DIA = 86400000;
+  function rmmg(t) { return RMMG_ANO[Math.min(Math.max(new Date(t).getUTCFullYear(), 2023), ULTIMO)]; }
 
   function el(id) { return document.getElementById(id); }
   function radio(name) { var r = document.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : ''; }
@@ -84,7 +85,7 @@
 
   /* Exposto para testes. o: { motivo, sal, ini, fim (ms UTC), ferias, subf } */
   function simular(o) {
-    var B = o.sal, teto20 = 20 * RMMG, Bc = Math.min(B, teto20);
+    var RMMG = rmmg(o.fim), B = o.sal, teto20 = 20 * RMMG, Bc = Math.min(B, teto20);
     var capTotal = B > teto20 ? 240 * RMMG : 12 * B;
     var fimExcl = o.fim + DIA; /* o ultimo dia de trabalho conta */
     var fatias = [];
@@ -168,7 +169,7 @@
     if (o.motivo === 'termo' && !r.aplicavel) alerta = '<div class="lfk-alert is-warn" style="margin-top:1rem">Contratos a termo assinados antes de outubro de 2013 têm regras de transição próprias. Confirma o valor com o simulador da ACT ou com um advogado.</div>';
     else if (o.motivo === 'termo') alerta = '<div class="lfk-alert" style="margin-top:1rem">Se foste tu a comunicar que não querias renovar o contrato, não há compensação.</div>';
     else if (o.ini < D2013) alerta = '<div class="lfk-alert" style="margin-top:1rem">Para contratos anteriores a outubro de 2013, aplicámos os 14 dias desde maio de 2023, que é a leitura mais comum da lei. Há quem defenda 12 dias, por isso confirma o valor com a empresa ou com a ACT.</div>';
-    if (new Date(o.fim).getUTCFullYear() > 2026 && (sal > 20 * RMMG || r.regra === 'teto')) alerta += '<div class="lfk-alert" style="margin-top:1rem">Os limites usam o salário mínimo do ano em que o contrato acaba. Para 2027 ainda não foi publicado, por isso usámos o de 2026 (920€).</div>';
+    if (new Date(o.fim).getUTCFullYear() > ULTIMO && (sal > 20 * RMMG_ANO[ULTIMO] || r.regra === 'teto')) alerta += '<div class="lfk-alert" style="margin-top:1rem">Os limites usam o salário mínimo do ano em que o contrato acaba. O desse ano ainda não foi publicado, por isso usámos o de ' + ULTIMO + ' (' + RMMG_ANO[ULTIMO] + '€).</div>';
     el('cd-r-alerta').innerHTML = alerta;
 
     var passos = kv('Base de cálculo por mês', f(r.Bc) + (r.Bc < sal ? ' (teto de 20 salários mínimos)' : ''));

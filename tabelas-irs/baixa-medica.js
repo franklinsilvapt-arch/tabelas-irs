@@ -1,4 +1,4 @@
-/* Simulador de baixa medica (subsidio de doenca) 2026 - literaciafinanceira.pt
+/* Simulador de baixa medica (subsidio de doenca) 2027 - literaciafinanceira.pt
    Usa o LF kit (pedrofintech/lf-site-assets, kit/) e o motor de retencao do tabelas-irs.js (mesmo repositorio),
    para o salario liquido de referencia e para comparar com o salario liquido.
    Regras (Decreto-Lei n.o 28/2004 e Guia Pratico - Subsidio de Doenca da Seguranca Social, v4.55, out 2026),
@@ -10,16 +10,16 @@
      ate 16 anos (24 com abono) ou descendentes com bonificacao por deficiencia. Nao cumulavel.
    - Periodo de espera: 3 dias sem pagamento, exceto internamento ou cirurgia de ambulatorio (tambem tuberculose
      e doenca que comeca no subsidio parental, que o simulador nao trata).
-   - Minimo diario: 30% da retribuicao minima (920€ em 2026): 9,20€, ou a RR se for mais baixa.
+   - Minimo diario: 30% da retribuicao minima (970€ em 2027): 9,70€, ou a RR se for mais baixa.
    - Maximo: a RR liquida (RR menos 11% de Seguranca Social e a retencao de IRS).
    - Maximo de 1095 dias. Nao paga IRS nem Seguranca Social.
-   Valores de 2026: salario minimo 920€. Atualizar em janeiro de 2027. */
+   Valores de 2027: salario minimo 970€ (Decreto-Lei n.o 236-B/2026). Atualizar em janeiro de 2028. */
 (function () {
   'use strict';
   if (window.__lfBmInit) return;
   window.__lfBmInit = true;
 
-  var RMMG = 920, SS = 0.11, MAX_DIAS = 1095;
+  var RMMG = 970, SS = 0.11, MAX_DIAS = 1095;
   var FASES = [[1, 30, 0.55], [31, 90, 0.60], [91, 365, 0.70], [366, MAX_DIAS, 0.75]];
 
   function el(id) { return document.getElementById(id); }

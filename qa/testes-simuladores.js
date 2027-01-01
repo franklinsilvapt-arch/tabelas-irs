@@ -27,7 +27,7 @@ async function correrTestes(N) {
 
   /* ---------- Subsidio de desemprego ---------- */
   var f = await abrir('simulador-subsidio-de-desemprego'), d = f.contentDocument, w = f.contentWindow, erros = [], n = 0;
-  var IAS = 537.13, RMMG = 920;
+  var IAS = 555.39, RMMG = 920; /* salario minimo do periodo de referencia (2026) */
   var QD = { 0: [150, 210, 330, 30], 30: [180, 330, 420, 30], 40: [210, 360, 540, 45], 50: [270, 480, 540, 60] };
   for (var i = 0; i < N; i++) {
     var o = { sal: rnd(SAL), subs: ri(0, 2), idade: ri(18, 66), meses: ri(0, 3), anos: ri(0, 4), reg: rnd(REG), sit: rnd(SIT), dep: ri(0, 4), def: Math.random() < 0.2, maj: Math.random() < 0.3 };
@@ -108,7 +108,7 @@ async function correrTestes(N) {
     for (var dia = espera + 1; dia <= dd; dia++) {
       var fx = FX.filter(function (z) { return dia >= z[0] && dia <= z[1]; })[0];
       var taxa = fx[2] + (maj && fx[1] <= 90 ? 0.05 : 0);
-      var vd = rr * taxa; if (vd > liqDia) vd = liqDia; var mn = Math.min(9.2, rr); if (vd < mn) vd = mn;
+      var vd = rr * taxa; if (vd > liqDia) vd = liqDia; var mn = Math.min(9.7, rr); if (vd < mn) vd = mn;
       total += c(vd); pagos++;
     }
     total = c(total);
